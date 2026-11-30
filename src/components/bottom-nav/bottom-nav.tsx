@@ -28,7 +28,7 @@ const NAV_ITEMS: TNavigationItem[] = [
     },
     {
         href: '/bookings',
-        label: 'رزروها',
+        label: 'رزروهای من',
         icon: '/assets/icons/landing/nav-bookings.svg',
         iconClassName: 'h-[18.333px] w-[16.5px]',
     },
