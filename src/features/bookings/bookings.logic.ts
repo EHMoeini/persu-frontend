@@ -7,6 +7,16 @@ import type {
 
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const NUMBER_FORMATTER = new Intl.NumberFormat('en-US');
+const DAY_IN_MS = 86_400_000;
+
+/** The frame's "today" (۱۴ آبان ۱۴۰۳); the mocked history is relative to it. */
+const MOCK_TODAY = '2024-11-04';
+
+const RESERVATION_DATE_FORMATTER = new Intl.DateTimeFormat('fa-IR', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+});
 
 export type TReservationRangeOption = {
     id: TReservationRange;
@@ -39,8 +49,7 @@ export const RESERVATIONS_MOCK: readonly IReservation[] = [
         sportIcon: '/assets/icons/landing/sport-paddle.svg',
         sportIconClassName: 'h-[14.712px] w-[13.333px]',
         sportTagClassName: 'bg-primary',
-        dateLabel: 'امروز (۱۴ آبان)',
-        daysAgo: 0,
+        date: '2024-11-04',
         timeLabel: '۱۸:۳۰ تا ۲۰:۰۰',
         price: 580_000,
         status: 'active',
@@ -56,8 +65,7 @@ export const RESERVATIONS_MOCK: readonly IReservation[] = [
         sportIcon: '/assets/icons/landing/sport-paddle.svg',
         sportIconClassName: 'h-[14.712px] w-[13.333px]',
         sportTagClassName: 'bg-secondary',
-        dateLabel: '۱۱ آبان (۳ روز پیش)',
-        daysAgo: 3,
+        date: '2024-11-01',
         timeLabel: '۱۶:۰۰ تا ۱۷:۳۰',
         price: 450_000,
         status: 'completed',
@@ -73,8 +81,7 @@ export const RESERVATIONS_MOCK: readonly IReservation[] = [
         sportIcon: '/assets/icons/landing/sport-pool.svg',
         sportIconClassName: 'h-3 w-[13.333px]',
         sportTagClassName: 'bg-tertiary',
-        dateLabel: '۱۲ آبان (۲ روز پیش)',
-        daysAgo: 2,
+        date: '2024-11-02',
         timeLabel: '۲۰:۰۰ تا ۲۱:۳۰',
         price: 320_000,
         status: 'completed',
@@ -89,8 +96,7 @@ export const RESERVATIONS_MOCK: readonly IReservation[] = [
         sportIcon: '/assets/icons/landing/sport-football.svg',
         sportIconClassName: 'size-[13.333px]',
         sportTagClassName: 'bg-primary',
-        dateLabel: '۱۹ مهر (۲۵ روز پیش)',
-        daysAgo: 25,
+        date: '2024-10-10',
         timeLabel: '۲۱:۰۰ تا ۲۲:۳۰',
         price: 620_000,
         status: 'completed',
@@ -106,8 +112,7 @@ export const RESERVATIONS_MOCK: readonly IReservation[] = [
         sportIcon: '/assets/icons/landing/sport-basketball.svg',
         sportIconClassName: 'size-[13.333px]',
         sportTagClassName: 'bg-primary',
-        dateLabel: '۴ مهر (۴۰ روز پیش)',
-        daysAgo: 40,
+        date: '2024-09-25',
         timeLabel: '۱۹:۳۰ تا ۲۱:۰۰',
         price: 380_000,
         status: 'cancelled',
@@ -116,7 +121,12 @@ export const RESERVATIONS_MOCK: readonly IReservation[] = [
     },
 ];
 
-/** Keeps the reservations whose slot falls inside the selected history window. */
+/** Newest slot first; added reservations fall into place automatically. */
+export function sortReservationsByDate(reservations: readonly IReservation[]): IReservation[] {
+    return [...reservations].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Keeps the reservations whose slot falls inside the selected history window, newest first. */
 export function filterReservations(
     reservations: readonly IReservation[],
     range: TReservationRange,
@@ -124,7 +134,9 @@ export function filterReservations(
     const option = RESERVATION_RANGE_OPTIONS.find((item) => item.id === range);
     const maxDays = option?.maxDays ?? Number.POSITIVE_INFINITY;
 
-    return reservations.filter((reservation) => reservation.daysAgo <= maxDays);
+    return sortReservationsByDate(
+        reservations.filter((reservation) => daysSince(reservation.date) <= maxDays),
+    );
 }
 
 /** Totals for the summary card, derived from the visible list. */
@@ -146,6 +158,47 @@ export function countReservations(reservations: readonly IReservation[]): IReser
 /** Looks up one mocked reservation for the detail and rebook routes. */
 export function findReservation(id: string): IReservation | undefined {
     return RESERVATIONS_MOCK.find((reservation) => reservation.id === id);
+}
+
+/** UTC midnight for an ISO calendar date, so DST never shifts day counts. */
+function toUtcTime(isoDate: string): number {
+    const [year, month, day] = isoDate.split('-').map(Number);
+
+    return Date.UTC(year, month - 1, day);
+}
+
+/** Whole days from the mocked today to the slot date; negative means upcoming. */
+function daysSince(date: string): number {
+    return Math.round((toUtcTime(MOCK_TODAY) - toUtcTime(date)) / DAY_IN_MS);
+}
+
+/**
+ * «۳ روز پیش» / «۳ هفته پیش» / «۱ ماه پیش» / «۱ سال پیش».
+ * Under a week the exact days are kept; weeks count whole elapsed weeks so a
+ * 25-day-old slot reads «۳ هفته پیش» like the design copy.
+ */
+function relativeDateLabel(days: number): string {
+    if (days === 0) return 'امروز';
+
+    const elapsed = Math.abs(days);
+    const unit = elapsed < 7 ? 'روز' : elapsed < 30 ? 'هفته' : elapsed < 365 ? 'ماه' : 'سال';
+    const count =
+        elapsed < 7
+            ? elapsed
+            : elapsed < 30
+              ? Math.floor(elapsed / 7)
+              : elapsed < 365
+                ? Math.round(elapsed / 30)
+                : Math.round(elapsed / 365);
+
+    return `${formatPersianNumber(Math.max(1, count))} ${unit} ${days > 0 ? 'پیش' : 'بعد'}`;
+}
+
+/** «۱۴ آبان (امروز)» — the slot date followed by its distance from today. */
+export function formatReservationDate(date: string): string {
+    const dateLabel = toPersianDigits(RESERVATION_DATE_FORMATTER.format(new Date(toUtcTime(date))));
+
+    return `${dateLabel} (${relativeDateLabel(daysSince(date))})`;
 }
 
 /** Renders Latin digits as Persian digits. Pure. */

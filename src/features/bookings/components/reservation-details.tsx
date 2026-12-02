@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { MaskedIcon } from '@/components/ui/masked-icon';
 
-import { formatToman } from '../bookings.logic';
+import { formatReservationDate, formatToman } from '../bookings.logic';
 import type { IReservation } from '../bookings.models';
 
 import { ReservationStatusPill } from './reservation-status-pill';
@@ -57,7 +57,7 @@ export function ReservationDetails({ reservation }: { reservation: IReservation 
                                 src="/assets/icons/landing/nav-bookings.svg"
                                 className="h-[13px] w-[11.7px] text-tertiary"
                             />
-                            {reservation.dateLabel}
+                            {formatReservationDate(reservation.date)}
                         </span>
 
                         <span aria-hidden className="text-outline-muted">
@@ -77,7 +77,7 @@ export function ReservationDetails({ reservation }: { reservation: IReservation 
 
             <dl className="flex flex-col gap-2 border-t border-surface-muted pt-3 text-xs leading-5">
                 <DetailRow label="کد رزرو" value={reservation.code} ltr />
-                <DetailRow label="تاریخ" value={reservation.dateLabel} />
+                <DetailRow label="تاریخ" value={formatReservationDate(reservation.date)} />
                 <DetailRow label="ساعت" value={reservation.timeLabel} />
                 <DetailRow
                     label="مبلغ پرداختی"
