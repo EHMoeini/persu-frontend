@@ -19,9 +19,8 @@ export interface IReservation {
     sportIconClassName: string;
     /** Tint of the sport badge over the thumbnail. */
     sportTagClassName: string;
-    dateLabel: string;
-    /** Used only for the history filter; never rendered. */
-    daysAgo: number;
+    /** Slot date in ISO form (`YYYY-MM-DD`); labels are derived from it. */
+    date: string;
     timeLabel: string;
     /** Paid amount in تومان. */
     price: number;

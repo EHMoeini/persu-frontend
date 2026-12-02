@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { LinkButton } from '@/components/ui/link-button';
 import { MaskedIcon } from '@/components/ui/masked-icon';
 
-import { formatToman, reservationStatusLabel } from '../bookings.logic';
+import { formatReservationDate, formatToman, reservationStatusLabel } from '../bookings.logic';
 import type { IReservation } from '../bookings.models';
 
 import { ReservationStatusPill } from './reservation-status-pill';
@@ -59,7 +59,7 @@ export function ReservationCard({ reservation }: { reservation: IReservation }) 
                                     src="/assets/icons/landing/nav-bookings.svg"
                                     className="h-[13px] w-[11.7px] text-tertiary"
                                 />
-                                {reservation.dateLabel}
+                                {formatReservationDate(reservation.date)}
                             </span>
 
                             <span aria-hidden className="text-outline-muted">
