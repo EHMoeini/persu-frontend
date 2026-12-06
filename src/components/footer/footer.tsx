@@ -32,7 +32,7 @@ export default function Footer() {
                 </nav>
 
                 <p className="pt-8 text-center text-[11px] leading-[16.5px] text-foreground-muted">
-                    © 2026 Persu Athletic Space. تمامی حقوق محفوظ است.
+                    © 2026 Persu Athletic Space. تمامی حقوق محفوظ است
                 </p>
             </div>
         </footer>
