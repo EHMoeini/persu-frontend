@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import { BookingsScreen } from '@/features/bookings/components/bookings-screen';
+import { BookingsLoadingState } from '@/features/bookings/components/bookings-state';
 
 export const metadata: Metadata = {
     title: 'رزروهای من | پرسو',
@@ -8,5 +10,15 @@ export const metadata: Metadata = {
 };
 
 export default function BookingsPage() {
-    return <BookingsScreen />;
+    return (
+        <Suspense
+            fallback={
+                <div className="flex w-full flex-col gap-3.5 px-4 pt-2 pb-6">
+                    <BookingsLoadingState />
+                </div>
+            }
+        >
+            <BookingsScreen />
+        </Suspense>
+    );
 }

@@ -16,6 +16,7 @@ import {
     getMockReservation,
     isMockId,
     listMockReservations,
+    type IMockPayment,
     type IMockReservation,
 } from '@/utils/mock-reservations.util';
 
@@ -50,16 +51,37 @@ function createNotFoundError(path: string, message: string): HttpError {
     });
 }
 
+function toMockReservationRecord(reservation: IReservationWire): IMockReservation {
+    return {
+        ...reservation,
+        confirmedAt: reservation.confirmedAt ?? null,
+        cancelledAt: reservation.cancelledAt ?? null,
+        cancellationReason: reservation.cancellationReason ?? '',
+    };
+}
+
+function toMockPaymentRecord(payment: IPayment): IMockPayment {
+    return {
+        ...payment,
+        paidAt: payment.paidAt ?? null,
+    };
+}
+
+function matchesReservationParams(
+    item: IReservationWire | IMockReservation,
+    params: IReservationListParams,
+): boolean {
+    if (params.status && item.status !== params.status) return false;
+    if (params.facility && item.facility.id !== params.facility) return false;
+    if (params.date && item.date !== params.date) return false;
+    return true;
+}
+
 function filterMockReservations(
     items: readonly IMockReservation[],
     params: IReservationListParams,
 ): IMockReservation[] {
-    return items.filter((item) => {
-        if (params.status && item.status !== params.status) return false;
-        if (params.facility && item.facility.id !== params.facility) return false;
-        if (params.date && item.date !== params.date) return false;
-        return true;
-    });
+    return items.filter((item) => matchesReservationParams(item, params));
 }
 
 function buildReservationListQuery(params: IReservationListParams): string {
@@ -125,18 +147,32 @@ export async function getReservations(
         );
 
         const parsed = paginatedReservationResponseSchema.parse(response);
-        if (filteredMocks.length === 0 || (params.page !== undefined && params.page > 1)) {
+        if (allMocks.length === 0 || (params.page !== undefined && params.page > 1)) {
             return parsed;
         }
+
+        const mockById = new Map(allMocks.map((item) => [item.id, item]));
+        const reconciledResults = parsed.results
+            .map((item) => {
+                const localOverride =
+                    item.status === 'pending_payment' ? mockById.get(item.id) : undefined;
+                return localOverride ? reservationWireSchema.parse(localOverride) : item;
+            })
+            .filter((item) => matchesReservationParams(item, params));
 
         const liveIds = new Set(parsed.results.map((item) => item.id));
         const extraMocks = filteredMocks
             .filter((item) => !liveIds.has(item.id))
             .map((item) => reservationWireSchema.parse(item));
 
-        if (extraMocks.length === 0) return parsed;
+        if (extraMocks.length === 0) {
+            return {
+                ...parsed,
+                results: reconciledResults,
+            };
+        }
 
-        const merged = [...extraMocks, ...parsed.results].sort(
+        const merged = [...extraMocks, ...reconciledResults].sort(
             (a, b) => b.startAt.localeCompare(a.startAt) || b.createdAt.localeCompare(a.createdAt),
         );
 
@@ -180,7 +216,13 @@ export async function getReservation(id: string): Promise<IReservationWire> {
             { auth: true, skipErrorRedirect: true },
         );
 
-        return reservationWireSchema.parse(response);
+        const parsed = reservationWireSchema.parse(response);
+        if (parsed.status === 'pending_payment') {
+            const mock = getMockReservation(id);
+            if (mock) return reservationWireSchema.parse(mock);
+        }
+
+        return parsed;
     } catch (error) {
         const mock = getMockReservation(id);
         if (mock) return reservationWireSchema.parse(mock);
@@ -247,7 +289,12 @@ export async function cancelReservation(id: string): Promise<IReservationWire> {
             { auth: true, skipErrorRedirect: true },
         );
 
-        return reservationWireSchema.parse(response);
+        const parsed = reservationWireSchema.parse(response);
+        if (getMockReservation(id)) {
+            cancelMockReservation(id);
+        }
+
+        return parsed;
     } catch (error) {
         if (getMockReservation(id)) {
             return reservationWireSchema.parse(cancelMockReservation(id));
@@ -324,7 +371,13 @@ export async function getPayment(paymentId: string): Promise<IPayment> {
             { auth: true, skipErrorRedirect: true },
         );
 
-        return paymentSchema.parse(response);
+        const parsed = paymentSchema.parse(response);
+        if (parsed.status === 'initiated') {
+            const mock = getMockPayment(paymentId);
+            if (mock) return paymentSchema.parse(mock);
+        }
+
+        return parsed;
     } catch (error) {
         const mock = getMockPayment(paymentId);
         if (mock) return paymentSchema.parse(mock);
@@ -357,13 +410,25 @@ export async function verifyPayment(paymentId: string): Promise<IPaymentCallback
     }
 }
 
+export interface IMockPaymentOutcomeContext {
+    reservation?: IReservationWire;
+    payment?: IPayment | null;
+}
+
 /** Completes a mocked payment gateway attempt for a reservation or payment ID. */
 export async function submitMockPaymentOutcome(
     id: string,
     outcome: 'success' | 'failed',
+    context?: IMockPaymentOutcomeContext,
 ): Promise<IPaymentCallbackResponse> {
     try {
-        const result = completeMockPayment(id, outcome);
+        const seed = context?.reservation
+            ? {
+                  reservation: toMockReservationRecord(context.reservation),
+                  payment: context.payment ? toMockPaymentRecord(context.payment) : null,
+              }
+            : undefined;
+        const result = completeMockPayment(id, outcome, seed);
         return paymentCallbackResponseSchema.parse(result);
     } catch {
         throw createNotFoundError(

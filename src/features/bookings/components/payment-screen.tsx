@@ -89,7 +89,7 @@ export function PaymentScreen({ id }: { id: string }) {
         );
     }
 
-    if (isReservationError || !reservation) {
+    if (isReservationError || !reservation || !reservationWire) {
         return (
             <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-8">
                 <BookingsErrorState
@@ -104,9 +104,8 @@ export function PaymentScreen({ id }: { id: string }) {
         );
     }
 
-    const activeReservation = latestCallback
-        ? mapReservation(latestCallback.reservation)
-        : reservation;
+    const activeReservationWire = latestCallback?.reservation ?? reservationWire;
+    const activeReservation = mapReservation(activeReservationWire);
     const activePayment = latestCallback?.payment ?? payment;
     const isAlreadyPaid =
         activePayment?.status === 'paid' || activeReservation.status === 'confirmed';
@@ -132,16 +131,23 @@ export function PaymentScreen({ id }: { id: string }) {
 
         if (timerRef.current) clearTimeout(timerRef.current);
         timerRef.current = setTimeout(() => {
-            submitMockOutcome(outcome, {
-                onSuccess: (response) => {
-                    setLatestCallback(response);
-                    setFlowOverride(outcome === 'success' ? 'success' : 'failed');
+            submitMockOutcome(
+                {
+                    outcome,
+                    reservation: activeReservationWire,
+                    payment: activePayment,
                 },
-                onError: (err) => {
-                    snackbarEvents.emit(toBookingErrorMessage(err), 'error');
-                    setFlowOverride('checkout');
+                {
+                    onSuccess: (response) => {
+                        setLatestCallback(response);
+                        setFlowOverride(outcome === 'success' ? 'success' : 'failed');
+                    },
+                    onError: (err) => {
+                        snackbarEvents.emit(toBookingErrorMessage(err), 'error');
+                        setFlowOverride('checkout');
+                    },
                 },
-            });
+            );
         }, PROCESSING_DELAY_MS);
     };
 

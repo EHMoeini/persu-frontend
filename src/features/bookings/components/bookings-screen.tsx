@@ -26,7 +26,7 @@ export function BookingsScreen() {
     const { data, isLoading, isError, error, refetch } = useReservations();
 
     const mapped = data ? data.results.map(mapReservation) : [];
-    const reservations = filterReservations(mapped, range);
+    const reservations = mapped.length > 0 ? filterReservations(mapped, range) : [];
     const counts = countReservations(reservations);
 
     const showLoading = authStatus !== 'authenticated' || isLoading;

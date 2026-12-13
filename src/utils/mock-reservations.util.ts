@@ -223,17 +223,45 @@ export function getMockPayment(paymentId: string): IMockPayment | null {
     return readLedger().find((entry) => entry.payment.id === paymentId)?.payment ?? null;
 }
 
-/** Completes a mock payment by reservation ID or payment ID, persisting both records. */
+export interface IMockPaymentSeed {
+    reservation: IMockReservation;
+    payment?: IMockPayment | null;
+}
+
+/** Completes a mock payment by reservation ID or payment ID, seeding live records if provided. */
 export function completeMockPayment(
     id: string,
     outcome: 'success' | 'failed',
+    seed?: IMockPaymentSeed,
 ): IMockPaymentCallbackResponse {
     const ledger = readLedger();
-    const index = ledger.findIndex(
-        (entry) => entry.reservation.id === id || entry.payment.id === id,
-    );
+    let index = ledger.findIndex((entry) => entry.reservation.id === id || entry.payment.id === id);
+
     if (index === -1) {
-        throw new Error(`Mock reservation or payment not found: ${id}`);
+        if (!seed) {
+            throw new Error(`Mock reservation or payment not found: ${id}`);
+        }
+
+        const paymentId =
+            seed.payment?.id || seed.reservation.paymentId || `mock-pay-${seed.reservation.id}`;
+        const seedPayment: IMockPayment = seed.payment
+            ? { ...seed.payment }
+            : {
+                  id: paymentId,
+                  gateway: 'mock',
+                  authority: `MOCK-AUTH-${seed.reservation.id.slice(0, 8).toUpperCase()}`,
+                  amount: seed.reservation.totalPrice,
+                  status: 'initiated',
+                  reference: '',
+                  createdAt: seed.reservation.createdAt,
+                  paidAt: null,
+              };
+        const seedReservation: IMockReservation = seed.reservation.paymentId
+            ? { ...seed.reservation }
+            : { ...seed.reservation, paymentId };
+
+        ledger.unshift({ reservation: seedReservation, payment: seedPayment });
+        index = 0;
     }
 
     const current = ledger[index];
