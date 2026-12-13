@@ -5,6 +5,9 @@ export const QUERY_KEYS = {
     POPULAR_FACILITIES: ['POPULAR_FACILITIES'] as const,
     FACILITY_SEARCH: (query: string) => ['FACILITY_SEARCH', query] as const,
     FACILITY_DETAIL: (id: string) => ['FACILITY_DETAIL', id] as const,
-    FACILITY_AVAILABILITY: (id: string, date: string) =>
-        ['FACILITY_AVAILABILITY', id, date] as const,
+    FACILITY_AVAILABILITY: (id: string, date: string, sessions = 1) =>
+        ['FACILITY_AVAILABILITY', id, date, sessions] as const,
+    RESERVATIONS: ['RESERVATIONS'] as const,
+    RESERVATION_DETAIL: (id: string) => ['RESERVATION_DETAIL', id] as const,
+    PAYMENT_DETAIL: (id: string) => ['PAYMENT_DETAIL', id] as const,
 } as const;

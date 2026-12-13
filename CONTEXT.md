@@ -101,5 +101,5 @@ The discovery surface where a User narrows Facilities by name, location, Sport, 
 _Avoid_: venue search, listing, filter page
 
 **Booking**:
-A User's confirmed reservation of a Time Slot. UI term: رزرو.
+A User's reservation of a Facility for one or more consecutive Time Slots, moving through pending payment, confirmed, completed, cancelled, or expired states. Currently reserves a whole Facility rather than an individual Court. UI term: رزرو.
 _Avoid_: order, ticket

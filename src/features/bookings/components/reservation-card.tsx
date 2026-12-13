@@ -1,6 +1,7 @@
+'use client';
+
 import Link from 'next/link';
 
-import { BUTTON_BASE_CLASS_NAME } from '@/components/ui/button-styles';
 import { Card } from '@/components/ui/card';
 import { LinkButton } from '@/components/ui/link-button';
 import { MaskedIcon } from '@/components/ui/masked-icon';
@@ -10,26 +11,22 @@ import type { IReservation } from '../bookings.models';
 
 import { ReservationStatusPill } from './reservation-status-pill';
 import { ReservationThumbnail } from './reservation-thumbnail';
+import { ResumePaymentButton } from './resume-payment-button';
 
-const DISABLED_ACTION_CLASS_NAME = `${BUTTON_BASE_CLASS_NAME} min-h-0 w-auto cursor-not-allowed gap-1 rounded-xl bg-surface-muted px-3.5 py-2.5 text-xs leading-4 font-bold text-outline`;
-
-/** One row of the history list; the whole card opens the reservation ticket. */
+/** One row of the history list; the whole card opens the reservation details. */
 export function ReservationCard({ reservation }: { reservation: IReservation }) {
-    const active = reservation.status === 'active';
     const detailHref = `/bookings/${reservation.id}`;
     const rebookHref = `${detailHref}/rebook`;
 
     return (
         <article className="relative">
             <Card className="relative flex flex-col gap-2.5 p-3.5" radiusClassName="rounded-2xl">
-                {active ? null : (
-                    <Link
-                        href={detailHref}
-                        prefetch={false}
-                        aria-label={`مشاهده جزئیات رزرو ${reservation.facilityName}`}
-                        className="absolute inset-0 z-0 rounded-2xl transition-colors hover:bg-surface-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                    />
-                )}
+                <Link
+                    href={detailHref}
+                    prefetch={false}
+                    aria-label={`مشاهده جزئیات رزرو ${reservation.facilityName}`}
+                    className="absolute inset-0 z-0 rounded-2xl transition-colors hover:bg-surface-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                />
 
                 <div className="pointer-events-none relative z-10 flex gap-3">
                     <ReservationThumbnail reservation={reservation} />
@@ -48,9 +45,9 @@ export function ReservationCard({ reservation }: { reservation: IReservation }) 
                         <p className="mt-2 flex min-w-0 items-center gap-1 text-[11px] leading-4 text-foreground-muted">
                             <MaskedIcon
                                 src={reservation.sportIcon}
-                                className={`${reservation.sportIconClassName} text-tertiary`}
+                                className={`${reservation.sportIconClassName} shrink-0 text-tertiary`}
                             />
-                            <span className="min-w-0 truncate">{reservation.courtLabel}</span>
+                            <span className="min-w-0 truncate">{reservation.subtitle}</span>
                         </p>
 
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4">
@@ -82,19 +79,32 @@ export function ReservationCard({ reservation }: { reservation: IReservation }) 
                 <div className="pointer-events-none relative z-10 flex items-center justify-between gap-3">
                     <div className="flex flex-col items-start">
                         <span className="text-[11px] leading-4 text-foreground-muted">
-                            مبلغ پرداختی:
+                            مبلغ رزرو:
                         </span>
                         <span className="text-sm leading-5 font-bold text-foreground">
                             {formatToman(reservation.price)} تومان
                         </span>
                     </div>
 
-                    {active ? (
-                        <span className={DISABLED_ACTION_CLASS_NAME} aria-disabled="true">
-                            درحال اجرا ...
-                        </span>
-                    ) : (
-                        <span className="pointer-events-auto">
+                    <span className="pointer-events-auto">
+                        {reservation.status === 'pending_payment' ? (
+                            <ResumePaymentButton
+                                reservationId={reservation.id}
+                                variant="soft"
+                                size="card"
+                            >
+                                تکمیل پرداخت
+                            </ResumePaymentButton>
+                        ) : reservation.status === 'confirmed' ? (
+                            <LinkButton
+                                href={detailHref}
+                                prefetch={false}
+                                variant="soft"
+                                size="card"
+                            >
+                                مشاهده جزئیات
+                            </LinkButton>
+                        ) : (
                             <LinkButton
                                 href={rebookHref}
                                 prefetch={false}
@@ -109,8 +119,8 @@ export function ReservationCard({ reservation }: { reservation: IReservation }) 
                             >
                                 رزرو مجدد
                             </LinkButton>
-                        </span>
-                    )}
+                        )}
+                    </span>
                 </div>
             </Card>
         </article>

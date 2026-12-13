@@ -20,7 +20,7 @@ export function BookingsSupportCard() {
             </div>
 
             <LinkButton
-                href="/support"
+                href="/#contact"
                 prefetch={false}
                 variant="surface"
                 size="card"

@@ -1,0 +1,93 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+
+import { QUERY_KEYS } from '@/constants/query-keys.constant';
+import { useAuthStore, type TAuthStatus } from '@/stores/auth.store';
+
+import {
+    cancelReservation,
+    createReservation,
+    initiatePayment,
+    verifyPayment,
+} from './bookings.client.endpoint';
+import type { IReservationCreateInput } from './bookings.models';
+
+/** Redirects unauthenticated visitors to `/user-check`, matching `ProfileScreen`. */
+export function useBookingsAuthGuard(): TAuthStatus {
+    const router = useRouter();
+    const status = useAuthStore((state) => state.status);
+
+    useEffect(() => {
+        if (status === 'unauthenticated') {
+            router.replace('/user-check');
+        }
+    }, [status, router]);
+
+    return status;
+}
+
+/** Creates a reservation and seeds/invalidates reservation caches. */
+export function useCreateReservation() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: QUERY_KEYS.RESERVATIONS,
+        mutationFn: async (input: IReservationCreateInput) => {
+            const data = await createReservation(input);
+            queryClient.setQueryData(
+                QUERY_KEYS.RESERVATION_DETAIL(data.reservation.id),
+                data.reservation,
+            );
+            await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RESERVATIONS });
+
+            return data;
+        },
+    });
+}
+
+/** Cancels a reservation and updates the detail + list caches. */
+export function useCancelReservation(id: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: [...QUERY_KEYS.RESERVATION_DETAIL(id), 'cancel'],
+        mutationFn: async () => {
+            const data = await cancelReservation(id);
+            queryClient.setQueryData(QUERY_KEYS.RESERVATION_DETAIL(id), data);
+            await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RESERVATIONS });
+
+            return data;
+        },
+    });
+}
+
+/** Resumes a pending reservation's payment session URL. */
+export function useInitiatePayment(reservationId: string) {
+    return useMutation({
+        mutationKey: [...QUERY_KEYS.RESERVATION_DETAIL(reservationId), 'initiate-payment'],
+        mutationFn: () => initiatePayment(reservationId),
+    });
+}
+
+/** Refreshes server-side payment and reservation state. */
+export function useVerifyPayment(paymentId: string, reservationId: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: [...QUERY_KEYS.PAYMENT_DETAIL(paymentId), 'verify'],
+        mutationFn: async () => {
+            const data = await verifyPayment(paymentId);
+            queryClient.setQueryData(QUERY_KEYS.PAYMENT_DETAIL(paymentId), data.payment);
+            queryClient.setQueryData(
+                QUERY_KEYS.RESERVATION_DETAIL(reservationId),
+                data.reservation,
+            );
+            await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RESERVATIONS });
+
+            return data;
+        },
+    });
+}

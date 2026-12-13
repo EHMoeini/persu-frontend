@@ -10,8 +10,8 @@ type TButtonProps = {
     loading?: boolean;
     /** Solid primary, energetic secondary, or compact soft accent. */
     variant?: 'primary' | 'secondary' | 'soft';
-    /** Compact pill; only meaningful with `variant="soft"`. */
-    size?: 'sm';
+    /** Compact pill or in-card action; only meaningful with `variant="soft"`. */
+    size?: 'sm' | 'card';
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
 const PRIMARY_CLASS_NAME =
