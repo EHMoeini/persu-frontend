@@ -33,6 +33,14 @@ const JALALI_CHIP_LABEL_FORMATTER = new Intl.DateTimeFormat('fa-IR-u-ca-persian'
     timeZone: TEHRAN_TIME_ZONE,
 });
 
+const JALALI_FULL_DATE_FORMATTER = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+});
+
 const TEHRAN_GREGORIAN_FORMATTER = new Intl.DateTimeFormat('en-CA', {
     year: 'numeric',
     month: '2-digit',
@@ -123,6 +131,7 @@ export function mapReservation(wire: IReservationWire): IReservation {
         id: wire.id,
         facilityId: wire.facility.id,
         facilityName: wire.facility.name,
+        facilityCity: wire.facility.city?.trim() || undefined,
         subtitle: subtitleParts.join(' • '),
         sportLabel,
         sportIcon: sportMeta.icon,
@@ -221,6 +230,14 @@ export function formatShortReservationId(id: string): string {
     return id.slice(0, 8).toUpperCase();
 }
 
+/** Readable reservation tracking code (`PRS-XXXXXX`) for confirmation receipts. */
+export function formatReservationTrackingCode(id: string): string {
+    const stripped = id.replace(/^mock-res-/i, '').replace(/[^a-zA-Z0-9]/g, '');
+    const suffix = (stripped || id).slice(0, 6).toUpperCase();
+
+    return `PRS-${suffix}`;
+}
+
 /** UTC midnight for an ISO calendar date, so DST never shifts day counts. */
 function toUtcTime(isoDate: string): number {
     const [year, month, day] = isoDate.split('-').map(Number);
@@ -255,6 +272,14 @@ export function formatReservationDate(date: string, today = todayIsoDate()): str
     const dateLabel = toPersianDigits(RESERVATION_DATE_FORMATTER.format(new Date(toUtcTime(date))));
 
     return `${dateLabel} (${relativeDateLabel(daysSince(date, today))})`;
+}
+
+/** Full Jalali date with weekday and year, e.g. «یکشنبه ۲۳ آذر ۱۴۰۵». */
+export function formatFullJalaliDate(date: string): string {
+    const utcTime = toUtcTime(date);
+    if (Number.isNaN(utcTime)) return toPersianDigits(date);
+
+    return toPersianDigits(JALALI_FULL_DATE_FORMATTER.format(new Date(utcTime)));
 }
 
 /** Renders Latin digits as Persian digits. Pure. */

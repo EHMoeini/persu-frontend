@@ -71,7 +71,7 @@ export const paymentSchema: z.ZodType<IPayment> = z.object({
 });
 
 export const reservationCreateInputSchema: z.ZodType<IReservationCreateInput> = z.object({
-    facility: z.string().uuid(),
+    facility: z.string().trim().min(1),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     sessions: z.number().int().min(1).max(12),

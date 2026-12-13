@@ -43,6 +43,14 @@ export interface IReservationWire {
     cancellationReason?: string | null;
 }
 
+export interface IReservationListParams {
+    status?: TReservationStatus;
+    facility?: string;
+    date?: string;
+    page?: number;
+    page_size?: number;
+}
+
 export interface IPaginatedReservationResponse {
     count: number;
     next: string | null;
@@ -116,6 +124,7 @@ export interface IReservation {
     id: string;
     facilityId: string;
     facilityName: string;
+    facilityCity?: string;
     subtitle: string;
     sportLabel: string;
     /** Single-colour sport glyph served from `/public`. */

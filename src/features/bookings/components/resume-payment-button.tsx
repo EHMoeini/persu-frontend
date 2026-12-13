@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -16,19 +17,24 @@ type TResumePaymentButtonProps = {
     children: ReactNode;
 };
 
-/** Initiates/resumes a pending reservation payment and redirects to the gateway URL. */
+/** Initiates/resumes a pending reservation payment and navigates to the gateway URL. */
 export function ResumePaymentButton({
     reservationId,
     variant = 'primary',
     size = 'sm',
     children,
 }: TResumePaymentButtonProps) {
+    const router = useRouter();
     const { mutate: resumePayment, isPending } = useInitiatePayment(reservationId);
 
     const handleClick = () => {
         resumePayment(undefined, {
             onSuccess: (data) => {
-                window.location.assign(data.paymentUrl);
+                if (data.paymentUrl.startsWith('/')) {
+                    router.push(data.paymentUrl);
+                } else {
+                    window.location.assign(data.paymentUrl);
+                }
             },
             onError: (err) => {
                 snackbarEvents.emit(toBookingErrorMessage(err), 'error');

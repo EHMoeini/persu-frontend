@@ -12,13 +12,21 @@ import {
     getReservations,
 } from './bookings.client.endpoint';
 
+import type { IReservationListParams } from './bookings.models';
+
 /** Authenticated user's reservations list. */
-export function useReservations() {
+export function useReservations(params?: IReservationListParams) {
     const status = useAuthStore((state) => state.status);
+    const hasParams = Boolean(
+        params &&
+        (params.status || params.facility || params.date || params.page || params.page_size),
+    );
 
     return useQuery({
-        queryKey: QUERY_KEYS.RESERVATIONS,
-        queryFn: getReservations,
+        queryKey: hasParams
+            ? ([...QUERY_KEYS.RESERVATIONS, params] as const)
+            : QUERY_KEYS.RESERVATIONS,
+        queryFn: () => getReservations(params),
         enabled: status === 'authenticated',
         retry: false,
     });

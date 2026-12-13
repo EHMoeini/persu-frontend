@@ -4,8 +4,8 @@ import { BookingFlowHeader } from '@/features/bookings/components/booking-flow-h
 import { PaymentScreen } from '@/features/bookings/components/payment-screen';
 
 export const metadata: Metadata = {
-    title: 'وضعیت پرداخت | پرسو',
-    description: 'بررسی و تأیید وضعیت پرداخت رزرو سانس ورزشی.',
+    title: 'پرداخت رزرو | پرسو',
+    description: 'بررسی و تایید پرداخت رزرو سانس ورزشی.',
 };
 
 export default async function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,7 +13,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
 
     return (
         <>
-            <BookingFlowHeader title="وضعیت پرداخت" />
+            <BookingFlowHeader title="پرداخت رزرو" />
             <PaymentScreen id={id} />
         </>
     );

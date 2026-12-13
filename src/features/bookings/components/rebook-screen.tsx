@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -64,6 +65,7 @@ function CountStepper({ label, value, min, max, unit, onChange }: TStepperProps)
 }
 
 function RebookForm({ reservation }: { reservation: IReservation }) {
+    const router = useRouter();
     const dateOptions = useMemo(() => buildRebookDateOptions(7), []);
     const [selectedDate, setSelectedDate] = useState(dateOptions[0]?.jalaliDate ?? '');
     const [sessions, setSessions] = useState(reservation.sessions);
@@ -113,7 +115,11 @@ function RebookForm({ reservation }: { reservation: IReservation }) {
             },
             {
                 onSuccess: (response) => {
-                    window.location.assign(response.paymentUrl);
+                    if (response.paymentUrl.startsWith('/')) {
+                        router.push(response.paymentUrl);
+                    } else {
+                        window.location.assign(response.paymentUrl);
+                    }
                 },
                 onError: (err) => {
                     setSubmitError(toBookingErrorMessage(err));

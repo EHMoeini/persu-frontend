@@ -11,18 +11,22 @@ import {
     cancelReservation,
     createReservation,
     initiatePayment,
+    submitMockPaymentOutcome,
     verifyPayment,
 } from './bookings.client.endpoint';
 import type { IReservationCreateInput } from './bookings.models';
 
-/** Redirects unauthenticated visitors to `/user-check`, matching `ProfileScreen`. */
+/** Redirects unauthenticated visitors to `/user-check`, preserving the current return URL. */
 export function useBookingsAuthGuard(): TAuthStatus {
     const router = useRouter();
     const status = useAuthStore((state) => state.status);
 
     useEffect(() => {
         if (status === 'unauthenticated') {
-            router.replace('/user-check');
+            const redirect = encodeURIComponent(
+                `${window.location.pathname}${window.location.search}`,
+            );
+            router.replace(`/user-check?redirect=${redirect}`);
         }
     }, [status, router]);
 
@@ -83,6 +87,26 @@ export function useVerifyPayment(paymentId: string, reservationId: string) {
             queryClient.setQueryData(QUERY_KEYS.PAYMENT_DETAIL(paymentId), data.payment);
             queryClient.setQueryData(
                 QUERY_KEYS.RESERVATION_DETAIL(reservationId),
+                data.reservation,
+            );
+            await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RESERVATIONS });
+
+            return data;
+        },
+    });
+}
+
+/** Submits a simulated gateway payment outcome and reconciles reservation + payment caches. */
+export function useSubmitMockPaymentOutcome(id: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: [...QUERY_KEYS.RESERVATION_DETAIL(id), 'mock-payment'],
+        mutationFn: async (outcome: 'success' | 'failed') => {
+            const data = await submitMockPaymentOutcome(id, outcome);
+            queryClient.setQueryData(QUERY_KEYS.PAYMENT_DETAIL(data.payment.id), data.payment);
+            queryClient.setQueryData(
+                QUERY_KEYS.RESERVATION_DETAIL(data.reservation.id),
                 data.reservation,
             );
             await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RESERVATIONS });

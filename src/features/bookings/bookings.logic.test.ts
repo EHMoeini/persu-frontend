@@ -4,7 +4,9 @@ import {
     buildRebookDateOptions,
     countReservations,
     filterReservations,
+    formatFullJalaliDate,
     formatReservationDate,
+    formatReservationTrackingCode,
     formatShortReservationId,
     getBookingErrorMessage,
     mapReservation,
@@ -54,6 +56,7 @@ describe('mapReservation', () => {
         expect(mapped.id).toBe('11111111-2222-3333-4444-555555555555');
         expect(mapped.facilityId).toBe('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
         expect(mapped.facilityName).toBe('باشگاه پدل اسپین نیاوران');
+        expect(mapped.facilityCity).toBe('تهران');
         expect(mapped.subtitle).toBe('پدل • تهران • ۲ سانس');
         expect(mapped.sportLabel).toBe('پدل');
         expect(mapped.sportIcon).toBe('/assets/icons/landing/sport-paddle.svg');
@@ -147,8 +150,18 @@ describe('labels and date helpers', () => {
         expect(options[2].jalaliDate).toBe('1405-09-24');
     });
 
-    test('formats short reservation id in uppercase', () => {
+    test('formats short reservation id and tracking codes in uppercase', () => {
         expect(formatShortReservationId('11111111-2222-3333-4444-555555555555')).toBe('11111111');
+        expect(formatReservationTrackingCode('11111111-2222-3333-4444-555555555555')).toBe(
+            'PRS-111111',
+        );
+        expect(formatReservationTrackingCode('mock-res-ab12cd-998877')).toBe('PRS-AB12CD');
+    });
+
+    test('formats full Jalali date with weekday and year in Persian', () => {
+        const formatted = formatFullJalaliDate('2026-12-13');
+        expect(formatted).toContain('۱۴۰۵');
+        expect(formatted).toContain('آذر');
     });
 
     test('maps API error codes and fallback statuses to Persian copy', () => {
