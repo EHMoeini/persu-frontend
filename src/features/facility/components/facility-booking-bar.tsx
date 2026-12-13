@@ -12,10 +12,19 @@ type TFacilityBookingBarProps = {
     selection: ISelectedSlot | null;
     /** The shell Footer is on screen, so the bar steps aside. */
     hidden: boolean;
+    isSubmitting?: boolean;
+    errorMessage?: string | null;
+    onConfirm: () => void;
 };
 
 /** Sticky booking summary: the selected Time Slot plus the continue CTA. */
-export function FacilityBookingBar({ selection, hidden }: TFacilityBookingBarProps) {
+export function FacilityBookingBar({
+    selection,
+    hidden,
+    isSubmitting = false,
+    errorMessage,
+    onConfirm,
+}: TFacilityBookingBarProps) {
     // When the BottomNav slides away, the bar docks into the space it frees
     // instead of hovering above an empty strip at the bottom of the screen.
     const docked = useBottomNavStore((state) => state.hidden);
@@ -24,6 +33,7 @@ export function FacilityBookingBar({ selection, hidden }: TFacilityBookingBarPro
 
     const timeLabel = toPersianDigits(selection.time.replace(' - ', ' الی '));
     const durationLabel = toPersianDigits(String(selection.durationMinutes));
+    const playersLabel = toPersianDigits(String(selection.players));
 
     return (
         <div
@@ -57,13 +67,13 @@ export function FacilityBookingBar({ selection, hidden }: TFacilityBookingBarPro
                                 {selection.dayLabel}
                             </p>
 
-                            <div className="flex items-center gap-1.5 text-xs leading-4">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4">
                                 <MaskedIcon
                                     src="/assets/icons/clock.svg"
                                     className="size-[11.667px] shrink-0 text-foreground-muted"
                                 />
                                 <span className="truncate text-foreground-muted">
-                                    ساعت {timeLabel} ({durationLabel} دقیقه)
+                                    ساعت {timeLabel} ({durationLabel} دقیقه) • {playersLabel} نفر
                                 </span>
                                 <span aria-hidden className="shrink-0 text-foreground-muted">
                                     •
@@ -75,9 +85,16 @@ export function FacilityBookingBar({ selection, hidden }: TFacilityBookingBarPro
                         </div>
                     </div>
 
+                    {errorMessage ? (
+                        <p role="alert" className="mt-2.5 text-xs leading-4 font-medium text-error">
+                            {errorMessage}
+                        </p>
+                    ) : null}
+
                     <Button
                         variant="secondary"
-                        disabled
+                        loading={isSubmitting}
+                        onClick={onConfirm}
                         className="mt-3"
                         icon={
                             <MaskedIcon

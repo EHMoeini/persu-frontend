@@ -4,7 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 
 import { QUERY_KEYS } from '@/constants/query-keys.constant';
 
-import { getFacilityAvailability, getFacilityDetail } from './facility.client.endpoint';
+import {
+    getFacilityAvailability,
+    getFacilityDetail,
+    getMeProfile,
+} from './facility.client.endpoint';
 
 /** Live facility metadata for `/facilities/[id]`. */
 export function useFacilityDetail(id: string) {
@@ -16,12 +20,22 @@ export function useFacilityDetail(id: string) {
     });
 }
 
-/** Live 1-hour Time Slots for one Jalali date (`YYYY-MM-DD`). */
-export function useFacilityAvailability(id: string, date: string) {
+/** Live Time Slots for one Jalali date (`YYYY-MM-DD`) and consecutive session count (1–12). */
+export function useFacilityAvailability(id: string, date: string, sessions = 1) {
     return useQuery({
-        queryKey: QUERY_KEYS.FACILITY_AVAILABILITY(id, date),
-        queryFn: () => getFacilityAvailability(id, date),
+        queryKey: QUERY_KEYS.FACILITY_AVAILABILITY(id, date, sessions),
+        queryFn: () => getFacilityAvailability(id, date, sessions),
         enabled: Boolean(id && date),
+        retry: false,
+    });
+}
+
+/** Authenticated user profile query for checking missing `nickName` before reservation. */
+export function useMeProfile(enabled: boolean) {
+    return useQuery({
+        queryKey: QUERY_KEYS.PROFILE,
+        queryFn: getMeProfile,
+        enabled,
         retry: false,
     });
 }

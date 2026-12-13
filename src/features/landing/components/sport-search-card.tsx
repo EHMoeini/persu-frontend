@@ -98,7 +98,7 @@ export function SportSearchCard() {
             <PopularFacilitiesCarousel />
 
             <LinkButton
-                href="/user-check"
+                href="/search"
                 className="mt-4"
                 leadingIcon={
                     <DesignIcon

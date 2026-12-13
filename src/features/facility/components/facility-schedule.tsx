@@ -6,7 +6,7 @@ import { DesignIcon } from '@/components/ui/design-icon';
 import { MaskedIcon } from '@/components/ui/masked-icon';
 import { formatToman, toPersianDigits } from '@/utils/shared.util';
 
-import { toSlotKey } from '../facility.logic';
+import { MAX_PLAYERS, MAX_SESSIONS, MIN_PLAYERS, MIN_SESSIONS, toSlotKey } from '../facility.logic';
 import type {
     IAvailabilityResponse,
     IAvailabilitySlot,
@@ -21,6 +21,11 @@ type TFacilityScheduleProps = {
     onSelectDate: (date: string) => void;
     onPrevWeek: () => void;
     onNextWeek: () => void;
+    sessions: number;
+    players: number;
+    basePricePerSession: number;
+    onSessionsChange: (next: number) => void;
+    onPlayersChange: (next: number) => void;
     availability?: IAvailabilityResponse;
     isLoading: boolean;
     isError: boolean;
@@ -52,6 +57,46 @@ const LEGEND_ITEMS = [
 const NAVIGATOR_BUTTON_CLASS_NAME =
     'flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-card transition-colors hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
+type TCountStepperProps = {
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    unit: string;
+    onChange: (next: number) => void;
+};
+
+function CountStepper({ label, value, min, max, unit, onChange }: TCountStepperProps) {
+    return (
+        <div className="flex items-center justify-between gap-3">
+            <span className="text-xs leading-5 font-medium text-foreground-muted">{label}</span>
+            <div className="flex items-center gap-2">
+                <button
+                    type="button"
+                    aria-label={`کاهش ${label}`}
+                    disabled={value <= min}
+                    onClick={() => onChange(Math.max(min, value - 1))}
+                    className={`${NAVIGATOR_BUTTON_CLASS_NAME} text-sm font-bold text-primary`}
+                >
+                    <span aria-hidden>−</span>
+                </button>
+                <span className="min-w-16 text-center text-xs leading-5 font-bold text-foreground">
+                    {toPersianDigits(String(value))} {unit}
+                </span>
+                <button
+                    type="button"
+                    aria-label={`افزایش ${label}`}
+                    disabled={value >= max}
+                    onClick={() => onChange(Math.min(max, value + 1))}
+                    className={`${NAVIGATOR_BUTTON_CLASS_NAME} text-sm font-bold text-primary`}
+                >
+                    <span aria-hidden>+</span>
+                </button>
+            </div>
+        </div>
+    );
+}
+
 /** Single-date availability viewer with a 7-day Jalali selector strip and week stepper. */
 export function FacilitySchedule({
     days,
@@ -61,6 +106,11 @@ export function FacilitySchedule({
     onSelectDate,
     onPrevWeek,
     onNextWeek,
+    sessions,
+    players,
+    basePricePerSession,
+    onSessionsChange,
+    onPlayersChange,
     availability,
     isLoading,
     isError,
@@ -71,6 +121,8 @@ export function FacilitySchedule({
     const slots = availability?.slots ?? [];
     const freeCount = slots.filter((slot) => slot.available).length;
     const activeDay = days.find((day) => day.date === selectedDate);
+    const totalPrice = availability?.totalPrice ?? basePricePerSession * sessions;
+    const durationMinutes = availability?.durationMinutes ?? sessions * 60;
 
     return (
         <section aria-labelledby="facility-schedule-title" className="px-4 pb-6">
@@ -169,6 +221,33 @@ export function FacilitySchedule({
                             </button>
                         );
                     })}
+                </div>
+
+                <div className="mt-3 flex flex-col gap-2.5 rounded-xl bg-surface-muted p-3">
+                    <CountStepper
+                        label="تعداد سانس"
+                        value={sessions}
+                        min={MIN_SESSIONS}
+                        max={MAX_SESSIONS}
+                        unit="سانس"
+                        onChange={onSessionsChange}
+                    />
+                    <CountStepper
+                        label="تعداد نفرات"
+                        value={players}
+                        min={MIN_PLAYERS}
+                        max={MAX_PLAYERS}
+                        unit="نفر"
+                        onChange={onPlayersChange}
+                    />
+                    <div className="flex items-center justify-between gap-2 border-t border-surface-high/70 pt-2.5 text-xs leading-5">
+                        <span className="text-foreground-muted">
+                            مبلغ کل ({toPersianDigits(String(durationMinutes))} دقیقه)
+                        </span>
+                        <span className="font-bold text-primary">
+                            {formatToman(totalPrice)} تومان
+                        </span>
+                    </div>
                 </div>
 
                 <ul className="flex flex-wrap items-center gap-4 py-4">

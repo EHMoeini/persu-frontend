@@ -1,8 +1,11 @@
+import { isHttpError } from '@/utils/http/http-core';
+import { safeSessionStorage } from '@/utils/safe-storage.util';
 import { toPersianDigits } from '@/utils/shared.util';
 
 import type {
     IAvailabilityResponse,
     IAvailabilitySlot,
+    IBookingDraft,
     IFacilityAmenity,
     IFacilityDetailResponse,
     IFacilityDetailView,
@@ -11,6 +14,12 @@ import type {
     IJalaliDayOption,
     ISelectedSlot,
 } from './facility.models';
+
+export const MIN_SESSIONS = 1;
+export const MAX_SESSIONS = 12;
+export const MIN_PLAYERS = 1;
+export const MAX_PLAYERS = 100;
+export const BOOKING_DRAFT_STORAGE_KEY = 'persu.booking.draft.v1';
 
 const RESERVATION_TIMEZONE = 'Asia/Tehran';
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -316,11 +325,24 @@ export function mapFacilityDetail(raw: IFacilityDetailResponse): IFacilityDetail
     };
 }
 
+/** Clamps consecutive session count to OpenAPI limits (`1..12`). */
+export function clampSessions(value: number): number {
+    if (!Number.isFinite(value)) return MIN_SESSIONS;
+    return Math.max(MIN_SESSIONS, Math.min(MAX_SESSIONS, Math.floor(value)));
+}
+
+/** Clamps player count to OpenAPI limits (`1..100`). */
+export function clampPlayers(value: number): number {
+    if (!Number.isFinite(value)) return MIN_PLAYERS;
+    return Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.floor(value)));
+}
+
 /** Builds the sticky-bar summary from a selected Jalali day and availability slot. */
 export function toSelectedSlot(
     day: IJalaliDayOption,
     slot: IAvailabilitySlot,
     availability: IAvailabilityResponse,
+    players = MIN_PLAYERS,
 ): ISelectedSlot {
     const dayLabel =
         day.badge === 'today'
@@ -331,9 +353,105 @@ export function toSelectedSlot(
 
     return {
         key: toSlotKey(day.date, slot.start),
+        date: day.date,
+        startTime: slot.start,
+        endTime: slot.end,
         dayLabel,
         time: `${slot.start} - ${slot.end}`,
+        sessions: clampSessions(availability.sessions),
+        players: clampPlayers(players),
         price: availability.totalPrice,
         durationMinutes: availability.durationMinutes,
     };
+}
+
+/** Finds the 7-day week offset containing `jalaliDate`, or `0` if outside the window. */
+export function findWeekOffsetForDate(jalaliDate: string, now = new Date(), maxWeeks = 12): number {
+    for (let offset = 0; offset <= maxWeeks; offset += 1) {
+        if (buildWeekDays(offset, now).some((day) => day.date === jalaliDate)) {
+            return offset;
+        }
+    }
+    return 0;
+}
+
+/** Parses and validates a serialized booking draft for the given facility ID. */
+export function parseBookingDraft(raw: string | null, facilityId: string): IBookingDraft | null {
+    if (!raw || !facilityId) return null;
+
+    try {
+        const parsed = JSON.parse(raw) as Partial<IBookingDraft> | null;
+        if (!parsed || typeof parsed !== 'object') return null;
+        if (parsed.facilityId !== facilityId) return null;
+        if (typeof parsed.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) {
+            return null;
+        }
+        if (
+            typeof parsed.startTime !== 'string' ||
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(parsed.startTime)
+        ) {
+            return null;
+        }
+
+        return {
+            facilityId,
+            date: parsed.date,
+            startTime: parsed.startTime,
+            sessions: clampSessions(Number(parsed.sessions)),
+            players: clampPlayers(Number(parsed.players)),
+        };
+    } catch {
+        return null;
+    }
+}
+
+export function getBookingDraftStorageKey(facilityId: string): string {
+    return `${BOOKING_DRAFT_STORAGE_KEY}.${facilityId}`;
+}
+
+export function loadBookingDraft(facilityId: string): IBookingDraft | null {
+    return parseBookingDraft(
+        safeSessionStorage.getItem(getBookingDraftStorageKey(facilityId)),
+        facilityId,
+    );
+}
+
+export function saveBookingDraft(draft: IBookingDraft): void {
+    safeSessionStorage.setItem(
+        getBookingDraftStorageKey(draft.facilityId),
+        JSON.stringify({
+            facilityId: draft.facilityId,
+            date: draft.date,
+            startTime: draft.startTime,
+            sessions: clampSessions(draft.sessions),
+            players: clampPlayers(draft.players),
+        }),
+    );
+}
+
+export function clearBookingDraft(facilityId: string): void {
+    safeSessionStorage.removeItem(getBookingDraftStorageKey(facilityId));
+}
+
+/** Maps booking/profile HTTP errors into user-facing Persian messages. */
+export function toFacilityBookingErrorMessage(error: unknown): string {
+    if (isHttpError(error)) {
+        if (error.code === 'slot_unavailable' || error.status === 409) {
+            return 'این سانس هم‌اکنون رزرو شده است. لطفاً سانس دیگری انتخاب کنید.';
+        }
+        if (error.code === 'facility_unavailable') {
+            return 'این مجموعه در حال حاضر امکان رزرو ندارد.';
+        }
+        if (error.code === 'invalid_booking' || error.status === 400) {
+            return 'اطلاعات زمان‌بندی یا تعداد نفرات معتبر نیست.';
+        }
+        if (error.status === 401) {
+            return 'نشست کاربری شما منقضی شده است. لطفاً دوباره وارد شوید.';
+        }
+        if (error.status === 429) {
+            return 'تعداد درخواست‌ها زیاد است. لطفاً چند لحظه بعد تلاش کنید.';
+        }
+    }
+
+    return 'ثبت رزرو انجام نشد. لطفاً دوباره تلاش کنید.';
 }

@@ -50,3 +50,11 @@ export interface ISearchParams extends ISearchState {
 
 /** The advanced-filter sheet edits everything except sport and sort. */
 export type TFilterDraft = Pick<ISearchState, 'minRating' | 'maxPrice' | 'freeSlotsOnly'>;
+
+/** Optional query parameters for `GET /api/facilities`. */
+export interface ISearchFacilitiesOptions {
+    city?: string;
+    type?: string;
+    page?: number;
+    pageSize?: number;
+}

@@ -2,8 +2,12 @@ import { describe, expect, it } from 'bun:test';
 
 import {
     buildWeekDays,
+    clampPlayers,
+    clampSessions,
+    findWeekOffsetForDate,
     formatWeekRangeLabel,
     mapFacilityDetail,
+    parseBookingDraft,
     toJalaliDateParam,
     toSelectedSlot,
 } from './facility.logic';
@@ -143,9 +147,103 @@ describe('toSelectedSlot', () => {
         );
 
         expect(selected.key).toBe(`${day.date}:17:00`);
+        expect(selected.date).toBe(day.date);
+        expect(selected.startTime).toBe('17:00');
+        expect(selected.endTime).toBe('18:00');
         expect(selected.dayLabel).toStartWith('امروز (');
         expect(selected.time).toBe('17:00 - 18:00');
+        expect(selected.sessions).toBe(1);
+        expect(selected.players).toBe(1);
         expect(selected.price).toBe(480_000);
         expect(selected.durationMinutes).toBe(60);
+    });
+
+    it('tracks custom session and player counts and clamps out-of-range inputs', () => {
+        const day = buildWeekDays(0, new Date('2026-12-13T12:00:00Z'))[1];
+        const availability: IAvailabilityResponse = {
+            facility: {
+                id: 'mock-padel-niavaran',
+                name: 'باشگاه پدل',
+                openingHours: '08:00 - 23:00',
+                price: 680_000,
+            },
+            date: day.date,
+            gregorianDate: '2026-12-14',
+            timezone: 'Asia/Tehran',
+            sessions: 3,
+            durationMinutes: 180,
+            pricePerSession: 680_000,
+            totalPrice: 2_040_000,
+            slots: [],
+        };
+
+        const selected = toSelectedSlot(
+            day,
+            {
+                start: '18:00',
+                end: '21:00',
+                startAt: '2026-12-14T14:30:00Z',
+                endAt: '2026-12-14T17:30:00Z',
+                available: true,
+            },
+            availability,
+            6,
+        );
+
+        expect(selected.sessions).toBe(3);
+        expect(selected.players).toBe(6);
+        expect(selected.price).toBe(2_040_000);
+        expect(selected.durationMinutes).toBe(180);
+
+        expect(clampSessions(0)).toBe(1);
+        expect(clampSessions(15)).toBe(12);
+        expect(clampPlayers(0)).toBe(1);
+        expect(clampPlayers(150)).toBe(100);
+    });
+});
+
+describe('booking draft helpers', () => {
+    const baseDate = new Date('2026-12-13T12:00:00Z'); // 1405-09-22
+
+    it('finds week offset for dates in future weeks and defaults to 0 otherwise', () => {
+        expect(findWeekOffsetForDate('1405-09-22', baseDate)).toBe(0);
+        expect(findWeekOffsetForDate('1405-09-30', baseDate)).toBe(1);
+        expect(findWeekOffsetForDate('1404-01-01', baseDate)).toBe(0);
+    });
+
+    it('parses valid booking drafts and rejects mismatched or malformed payloads', () => {
+        const valid = parseBookingDraft(
+            JSON.stringify({
+                facilityId: 'mock-padel-niavaran',
+                date: '1405-09-24',
+                startTime: '19:00',
+                sessions: 20,
+                players: 4,
+            }),
+            'mock-padel-niavaran',
+        );
+
+        expect(valid).toEqual({
+            facilityId: 'mock-padel-niavaran',
+            date: '1405-09-24',
+            startTime: '19:00',
+            sessions: 12,
+            players: 4,
+        });
+
+        expect(
+            parseBookingDraft(
+                JSON.stringify({
+                    facilityId: 'other-id',
+                    date: '1405-09-24',
+                    startTime: '19:00',
+                    sessions: 2,
+                    players: 4,
+                }),
+                'mock-padel-niavaran',
+            ),
+        ).toBeNull();
+
+        expect(parseBookingDraft('not-json', 'mock-padel-niavaran')).toBeNull();
     });
 });

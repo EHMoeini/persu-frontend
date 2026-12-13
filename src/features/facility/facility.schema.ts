@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-import type { IAvailabilityResponse, IFacilityDetailResponse } from './facility.models';
+import type {
+    IAvailabilityResponse,
+    ICreatedReservationResponse,
+    IFacilityDetailResponse,
+    IFacilityProfileResponse,
+    IReservationCreateInput,
+} from './facility.models';
 
 export const facilityDetailResponseSchema: z.ZodType<IFacilityDetailResponse> = z.object({
     id: z.string(),
@@ -60,4 +66,29 @@ export const availabilityResponseSchema: z.ZodType<IAvailabilityResponse> = z.ob
     pricePerSession: z.number(),
     totalPrice: z.number(),
     slots: z.array(availabilitySlotSchema),
+});
+
+export const facilityProfileResponseSchema: z.ZodType<IFacilityProfileResponse> = z.object({
+    user: z.object({
+        id: z.string(),
+        phone: z.string(),
+        nickName: z.string().optional(),
+        avatar: z.string().optional(),
+    }),
+});
+
+export const reservationCreateInputSchema: z.ZodType<IReservationCreateInput> = z.object({
+    facility: z.string().min(1),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    sessions: z.number().int().min(1).max(12),
+    players: z.number().int().min(1).max(100),
+});
+
+export const createdReservationResponseSchema: z.ZodType<ICreatedReservationResponse> = z.object({
+    reservation: z.object({
+        id: z.string(),
+        status: z.string(),
+    }),
+    paymentUrl: z.string(),
 });

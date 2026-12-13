@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 async function FacilityRouteContent({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    return <FacilityScreen facilityId={id} />;
+    return <FacilityScreen key={id} facilityId={id} />;
 }
 
 export default function FacilityPage({ params }: { params: Promise<{ id: string }> }) {

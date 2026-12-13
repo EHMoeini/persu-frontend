@@ -103,11 +103,58 @@ export interface IJalaliDayOption {
 export interface ISelectedSlot {
     /** `${jalaliDate}:${start}` — identifies the selected chip. */
     key: string;
+    /** Jalali `YYYY-MM-DD` sent to `POST /api/reservations`. */
+    date: string;
+    /** Local start time `HH:MM`. */
+    startTime: string;
+    /** Local end time `HH:MM`. */
+    endTime: string;
     /** e.g. «امروز (شنبه ۲۴ آبان)» */
     dayLabel: string;
     time: string;
+    sessions: number;
+    players: number;
     price: number;
     durationMinutes: number;
+}
+
+/** Persisted booking selection restored after returning from `/user-check`. */
+export interface IBookingDraft {
+    facilityId: string;
+    date: string;
+    startTime: string;
+    sessions: number;
+    players: number;
+}
+
+/** Public user payload returned by `GET/PATCH /api/me` and `/auth/session`. */
+export interface IFacilityUser {
+    id: string;
+    phone: string;
+    nickName?: string;
+    avatar?: string;
+}
+
+export interface IFacilityProfileResponse {
+    user: IFacilityUser;
+}
+
+/** Request payload for `POST /api/reservations`. */
+export interface IReservationCreateInput {
+    facility: string;
+    date: string;
+    startTime: string;
+    sessions: number;
+    players: number;
+}
+
+/** Subset of `ReservationCreateResponse` needed to route into payment. */
+export interface ICreatedReservationResponse {
+    reservation: {
+        id: string;
+        status: string;
+    };
+    paymentUrl: string;
 }
 
 /** View model mapped from `IFacilityDetailResponse`. */
