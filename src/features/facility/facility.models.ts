@@ -1,3 +1,67 @@
+/** Wire payload returned by `GET /api/facilities/{facility_id}` (`FacilityDetail`). */
+export interface IFacilityDetailResponse {
+    id: string;
+    name: string;
+    description?: string;
+    category?: string;
+    type?: string;
+    location?: string;
+    price: number;
+    picture?: string;
+    rating: number;
+    availability?: boolean;
+    city?: string;
+    province?: string;
+    district?: string;
+    address?: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    phone?: string;
+    price_irr?: number | null;
+    price_display?: string;
+    rating_count?: number;
+    opening_hours?: string;
+    sports?: unknown;
+    amenities?: unknown;
+    gender?: string;
+    image_url?: string;
+    source_name?: string;
+    source_url?: string;
+}
+
+/** Compact facility summary embedded in `AvailabilityResponse`. */
+export interface IAvailabilityFacility {
+    id: string;
+    name: string;
+    type?: string;
+    city?: string;
+    openingHours: string;
+    price: number;
+    availability?: boolean;
+}
+
+/** Single hourly/multi-session bookable interval in `AvailabilityResponse`. */
+export interface IAvailabilitySlot {
+    start: string;
+    end: string;
+    startAt: string;
+    endAt: string;
+    available: boolean;
+}
+
+/** Wire payload returned by `GET /api/facilities/{facility_id}/availability`. */
+export interface IAvailabilityResponse {
+    facility: IAvailabilityFacility;
+    date: string;
+    gregorianDate: string;
+    timezone: string;
+    sessions: number;
+    durationMinutes: number;
+    pricePerSession: number;
+    totalPrice: number;
+    slots: IAvailabilitySlot[];
+}
+
 /** One image in the facility media gallery. */
 export interface IFacilityImage {
     id: string;
@@ -17,58 +81,26 @@ export interface IFacilitySpec {
 export interface IFacilityAmenity {
     id: string;
     title: string;
-    detail: string;
+    detail?: string;
     icon: string;
     iconClassName: string;
 }
 
-/** One player review in the ratings preview. */
-export interface IFacilityReview {
-    id: string;
-    author: string;
-    initials: string;
-    relativeDate: string;
-    body: string;
-    /** Avatar tone; the preview alternates primary and secondary. */
-    tone: 'primary' | 'secondary';
-}
-
-type TFacilitySlotBase = {
-    id: string;
-    /** 24-hour interval, kept in Latin digits per DESIGN.md. */
-    time: string;
-};
-
-/** One interval inside a day row - either bookable or already taken. */
-export type IFacilitySlot =
-    | (TFacilitySlotBase & {
-          state: 'available';
-          price: number;
-          /** Replaces the price when a Time Slot has a morning discount. */
-          priceNote?: string;
-      })
-    | (TFacilitySlotBase & { state: 'reserved' });
-
-/** A Time Slot that can be selected into the booking bar. */
-export type TAvailableSlot = Extract<IFacilitySlot, { state: 'available' }>;
-
-/** One day in the weekly availability table. */
-export interface IFacilityDay {
-    id: string;
-    dateLabel: string;
-    /** Today/tomorrow chip shown next to the date. */
+/** One selectable Jalali day in the 7-day date strip. */
+export interface IJalaliDayOption {
+    /** Jalali `YYYY-MM-DD` sent to `?date=`. */
+    date: string;
+    weekdayLabel: string;
+    shortDateLabel: string;
+    /** Full display label, e.g. «شنبه ۲۴ آبان». */
+    fullLabel: string;
     badge?: 'today' | 'tomorrow';
-    note: string;
-    /** Highlighted notes use the secondary role (popular / last slots). */
-    noteTone?: 'default' | 'highlight';
-    slots: readonly IFacilitySlot[];
 }
 
 /** The Time Slot summarised in the sticky booking bar. */
 export interface ISelectedSlot {
-    /** `${dayId}:${slotId}` - identifies the selected chip in the table. */
+    /** `${jalaliDate}:${start}` — identifies the selected chip. */
     key: string;
-    courtLabel: string;
     /** e.g. «امروز (شنبه ۲۴ آبان)» */
     dayLabel: string;
     time: string;
@@ -76,39 +108,23 @@ export interface ISelectedSlot {
     durationMinutes: number;
 }
 
-/** The weekly availability table plus its controls and legend. */
-export interface IFacilitySchedule {
-    heading: string;
-    hint: string;
-    courts: readonly { id: string; label: string }[];
-    activeCourtId: string;
-    weekLabel: string;
-    legend: readonly { id: string; label: string; tone: 'reserved' | 'selected' | 'free' }[];
-    days: readonly IFacilityDay[];
-}
-
-/** The static detail record behind `/facilities/[id]`. */
-export interface IFacilityDetail {
+/** View model mapped from `IFacilityDetailResponse`. */
+export interface IFacilityDetailView {
+    id: string;
     name: string;
     address: string;
-    mapHref: string;
+    mapHref: string | null;
     rating: number;
-    reviewCount: number;
-    freeSlotsToday: number;
+    ratingCount: number;
+    hasAvailability: boolean;
     sportLabel: string;
-    verifiedLabel: string;
     specs: readonly IFacilitySpec[];
     description: string;
-    amenitiesHeading: string;
     amenities: readonly IFacilityAmenity[];
     pricing: {
-        label: string;
         amount: number;
+        display?: string;
         unit: string;
-        guarantee: string;
     };
-    reviewsHeading: string;
-    reviews: readonly IFacilityReview[];
-    schedule: IFacilitySchedule;
     gallery: readonly IFacilityImage[];
 }

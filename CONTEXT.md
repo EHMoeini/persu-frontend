@@ -65,23 +65,23 @@ _Avoid_: auth state, login state, token
 ### Facilities and booking
 
 **Facility**:
-A listed sports hall or club on Persu that offers one or more bookable Courts. The API and the code call it a Facility; the UI term is مجموعه ورزشی.
+A listed sports hall or club on Persu that users book as a whole unit. The API and the code call it a Facility; the UI term is مجموعه ورزشی.
 _Avoid_: venue, club
 
 **Court**:
-A bookable playing surface at a Facility — a football pitch, volleyball court, tennis court, futsal hall, padel court, etc. UI term: زمین / سالن.
+A specific playing surface inside a Facility (e.g. a pitch, futsal hall, or padel court); currently reserved at the Facility level rather than individually. UI term: زمین / سالن.
 _Avoid_: field, location
 
 **Time Slot**:
-A fixed date and time interval on a Court that a User can book. UI term: سانس.
+A fixed Jalali date and consecutive one-hour interval (`sessions`) at a Facility that a User can book. UI term: سانس.
 _Avoid_: session, appointment
 
 **Availability**:
-The Time Slots on a Facility's Courts that are still free to book on a given day. UI term: سانس خالی.
+The Time Slots on a Facility that are still free to book on a given Jalali date. UI term: سانس خالی.
 _Avoid_: capacity, open slots
 
 **Amenity**:
-A service or piece of equipment a Facility offers alongside its Courts - locker rooms, parking, equipment rental, café, coaching, or Wi-Fi. UI term: امکانات.
+A service or piece of equipment a Facility offers alongside its playing areas - locker rooms, parking, equipment rental, café, coaching, or Wi-Fi. UI term: امکانات.
 _Avoid_: feature, service, facility
 
 **Review**:
@@ -89,7 +89,7 @@ A player's rating and written feedback about a Facility. UI term: دیدگاه /
 _Avoid_: comment, feedback
 
 **Weekly Availability**:
-The seven-day view of a Facility's Time Slots per Court, marking reserved, selected, and free Time Slots. UI term: جدول رزرواسیون هفتگی.
+The seven-day Jalali date strip and per-day Time Slot view for a Facility, marking reserved, selected, and free Time Slots. UI term: جدول رزرواسیون سانس‌ها.
 _Avoid_: calendar, timetable
 
 **Sport**:

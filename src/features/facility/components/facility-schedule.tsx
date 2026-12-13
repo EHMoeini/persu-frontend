@@ -1,20 +1,30 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { DesignIcon } from '@/components/ui/design-icon';
 import { MaskedIcon } from '@/components/ui/masked-icon';
 
-import { formatToman } from '../facility.logic';
+import { formatToman, toPersianDigits } from '../facility.logic';
 import type {
-    IFacilityDay,
-    IFacilityDetail,
-    ISelectedSlot,
-    TAvailableSlot,
+    IAvailabilityResponse,
+    IAvailabilitySlot,
+    IJalaliDayOption,
 } from '../facility.models';
 
 type TFacilityScheduleProps = {
-    schedule: IFacilityDetail['schedule'];
-    selectedSlotKey: ISelectedSlot['key'];
-    onSelectSlot: (day: IFacilityDay, slot: TAvailableSlot) => void;
+    days: readonly IJalaliDayOption[];
+    weekLabel: string;
+    selectedDate: string;
+    canGoPrevWeek: boolean;
+    onSelectDate: (date: string) => void;
+    onPrevWeek: () => void;
+    onNextWeek: () => void;
+    availability?: IAvailabilityResponse;
+    isLoading: boolean;
+    isError: boolean;
+    onRetry: () => void;
+    selectedSlotKey: string | null;
+    onSelectSlot: (slot: IAvailabilitySlot) => void;
 };
 
 const BADGE_LABELS = {
@@ -27,203 +37,254 @@ const BADGE_CLASS_NAMES = {
     tomorrow: 'bg-surface-sunken text-foreground-muted',
 } as const;
 
-const LEGEND_CLASS_NAMES = {
-    reserved: 'bg-surface-high/60',
-    selected: 'bg-primary',
-    free: 'bg-surface-card ring-1 ring-outline-muted/30',
-} as const;
+const LEGEND_ITEMS = [
+    {
+        id: 'free',
+        label: 'آزاد (قابل رزرو)',
+        className: 'bg-surface-card ring-1 ring-outline-muted/30',
+    },
+    { id: 'selected', label: 'انتخاب شما', className: 'bg-primary' },
+    { id: 'reserved', label: 'رزرو شده / تکمیل', className: 'bg-surface-high/60' },
+] as const;
 
-const NAVIGATOR_CHIP_CLASS_NAME =
-    'flex h-8 w-[31px] items-center justify-center rounded-lg bg-surface-card';
+const NAVIGATOR_BUTTON_CLASS_NAME =
+    'flex h-8 w-[31px] shrink-0 items-center justify-center rounded-lg bg-surface-card transition-colors hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
-/** Weekly availability table: court tabs, week bar, legend, and selectable slots. */
+/** Single-date availability viewer with a 7-day Jalali selector strip and week stepper. */
 export function FacilitySchedule({
-    schedule,
+    days,
+    weekLabel,
+    selectedDate,
+    canGoPrevWeek,
+    onSelectDate,
+    onPrevWeek,
+    onNextWeek,
+    availability,
+    isLoading,
+    isError,
+    onRetry,
     selectedSlotKey,
     onSelectSlot,
 }: TFacilityScheduleProps) {
+    const slots = availability?.slots ?? [];
+    const freeCount = slots.filter((slot) => slot.available).length;
+    const activeDay = days.find((day) => day.date === selectedDate);
+
     return (
         <section aria-labelledby="facility-schedule-title" className="px-4 pb-6">
             <div className="flex flex-col rounded-2xl bg-surface-card p-4 drop-shadow-subtle">
-                <div className="flex flex-col gap-3 pb-4">
-                    <div className="flex flex-col gap-0.5">
-                        <h2
-                            id="facility-schedule-title"
-                            className="flex items-center gap-2 text-lg leading-7 font-bold text-foreground"
-                        >
-                            <DesignIcon
-                                src="/assets/icons/facility/calendar.svg"
-                                className="h-[16.667px] w-[15px]"
-                            />
-                            <span>{schedule.heading}</span>
-                        </h2>
+                <div className="flex flex-col gap-0.5 pb-4">
+                    <h2
+                        id="facility-schedule-title"
+                        className="flex items-center gap-2 text-lg leading-7 font-bold text-foreground"
+                    >
+                        <DesignIcon
+                            src="/assets/icons/facility/calendar.svg"
+                            className="h-[16.667px] w-[15px]"
+                        />
+                        <span>جدول رزرواسیون سانس‌ها</span>
+                    </h2>
 
-                        <p className="text-xs leading-4 text-foreground-muted">{schedule.hint}</p>
-                    </div>
-
-                    <div className="flex justify-center">
-                        <div className="flex rounded-xl bg-surface-muted p-1">
-                            {schedule.courts.map((court) => {
-                                const active = court.id === schedule.activeCourtId;
-
-                                return (
-                                    <span
-                                        key={court.id}
-                                        className={`rounded-lg px-3 py-1.5 text-xs leading-4 ${
-                                            active
-                                                ? 'bg-primary font-semibold text-on-accent'
-                                                : 'font-medium text-foreground-muted'
-                                        }`}
-                                    >
-                                        {court.label}
-                                    </span>
-                                );
-                            })}
-                        </div>
-                    </div>
+                    <p className="text-xs leading-4 text-foreground-muted">
+                        تاریخ مورد نظر را انتخاب و روی سانس آزاد کلیک نمایید.
+                    </p>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-muted p-2.5">
-                    <span className={NAVIGATOR_CHIP_CLASS_NAME}>
+                    <button
+                        type="button"
+                        aria-label="هفته قبل"
+                        disabled={!canGoPrevWeek}
+                        onClick={onPrevWeek}
+                        className={NAVIGATOR_BUTTON_CLASS_NAME}
+                    >
                         <MaskedIcon
                             src="/assets/icons/landing/chevron-down.svg"
                             className="h-[5.55px] w-[9px] -rotate-90 text-foreground"
                         />
-                    </span>
+                    </button>
 
                     <span className="flex min-w-0 flex-1 items-center justify-center gap-2">
                         <DesignIcon
                             src="/assets/icons/facility/week-info.svg"
                             className="h-[13.333px] w-3 shrink-0"
                         />
-                        <span className="text-right text-xs leading-4 font-bold text-foreground">
-                            {schedule.weekLabel}
+                        <span className="truncate text-right text-xs leading-4 font-bold text-foreground">
+                            {weekLabel}
                         </span>
                     </span>
 
-                    <span className={NAVIGATOR_CHIP_CLASS_NAME}>
+                    <button
+                        type="button"
+                        aria-label="هفته بعد"
+                        onClick={onNextWeek}
+                        className={NAVIGATOR_BUTTON_CLASS_NAME}
+                    >
                         <MaskedIcon
                             src="/assets/icons/landing/chevron-down.svg"
                             className="h-[5.55px] w-[9px] rotate-90 text-foreground"
                         />
-                    </span>
+                    </button>
+                </div>
+
+                <div className="mt-3 flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
+                    {days.map((day) => {
+                        const active = day.date === selectedDate;
+
+                        return (
+                            <button
+                                key={day.date}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => onSelectDate(day.date)}
+                                className={`flex min-w-22 shrink-0 flex-col items-center gap-1 rounded-xl px-2.5 py-2.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                                    active
+                                        ? 'bg-primary text-on-accent shadow-action'
+                                        : 'bg-surface-muted text-foreground hover:bg-surface-high'
+                                }`}
+                            >
+                                <span className="text-[11px] leading-4 font-semibold">
+                                    {day.weekdayLabel}
+                                </span>
+                                <span
+                                    className={`text-xs leading-4 font-bold ${
+                                        active ? 'text-on-accent' : 'text-foreground'
+                                    }`}
+                                >
+                                    {day.shortDateLabel}
+                                </span>
+                                {day.badge ? (
+                                    <span
+                                        className={`rounded-full px-1.5 py-0.5 text-[10px] leading-[14px] font-bold ${
+                                            active
+                                                ? 'bg-surface-card/20 text-on-accent'
+                                                : BADGE_CLASS_NAMES[day.badge]
+                                        }`}
+                                    >
+                                        {BADGE_LABELS[day.badge]}
+                                    </span>
+                                ) : null}
+                            </button>
+                        );
+                    })}
                 </div>
 
                 <ul className="flex flex-wrap items-center gap-4 py-4">
-                    {schedule.legend.map((item) => (
+                    {LEGEND_ITEMS.map((item) => (
                         <li
                             key={item.id}
                             className="flex items-center gap-1.5 text-xs leading-4 text-foreground-muted"
                         >
                             <span
                                 aria-hidden
-                                className={`size-3.5 rounded-[6px] ${LEGEND_CLASS_NAMES[item.tone]}`}
+                                className={`size-3.5 rounded-[6px] ${item.className}`}
                             />
                             <span>{item.label}</span>
                         </li>
                     ))}
                 </ul>
 
-                <div className="flex flex-col gap-3.5">
-                    {schedule.days.map((day) => (
-                        <div
-                            key={day.id}
-                            className="flex flex-col gap-2 rounded-xl bg-surface-muted p-3"
-                        >
-                            <div className="flex items-center justify-between gap-2">
-                                <div className="flex min-w-0 items-center gap-2">
-                                    {day.badge ? (
-                                        <span
-                                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] leading-[15px] font-bold ${BADGE_CLASS_NAMES[day.badge]}`}
-                                        >
-                                            {BADGE_LABELS[day.badge]}
-                                        </span>
-                                    ) : null}
+                <div className="flex flex-col gap-3 rounded-xl bg-surface-muted p-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-sm leading-5 font-bold text-foreground">
+                            {activeDay?.fullLabel ?? toPersianDigits(selectedDate)}
+                        </p>
 
-                                    <p className="truncate text-sm leading-5 font-bold text-foreground">
-                                        {day.dateLabel}
-                                    </p>
-                                </div>
+                        {!isLoading && !isError && availability ? (
+                            <p className="shrink-0 text-[11px] leading-[16.5px] font-medium text-foreground">
+                                {freeCount > 0
+                                    ? `${toPersianDigits(String(freeCount))} سانس خالی`
+                                    : 'ظرفیت تکمیل'}
+                            </p>
+                        ) : null}
+                    </div>
 
-                                <p
-                                    className={`shrink-0 text-[11px] leading-[16.5px] font-medium ${
-                                        day.noteTone === 'highlight'
-                                            ? 'text-secondary'
-                                            : 'text-foreground'
-                                    }`}
-                                >
-                                    {day.note}
-                                </p>
-                            </div>
+                    {isLoading ? (
+                        <div aria-busy="true" className="grid grid-cols-2 gap-2">
+                            {Array.from({ length: 4 }, (_, index) => (
+                                <div
+                                    key={index}
+                                    className="h-14 animate-pulse rounded-xl bg-surface-high"
+                                />
+                            ))}
+                        </div>
+                    ) : isError ? (
+                        <div className="flex flex-col items-center gap-2 py-4 text-center">
+                            <p className="text-xs leading-5 text-foreground-muted">
+                                دریافت سانس‌های این تاریخ ناموفق بود.
+                            </p>
+                            <Button variant="soft" onClick={onRetry}>
+                                تلاش دوباره
+                            </Button>
+                        </div>
+                    ) : slots.length === 0 ? (
+                        <p className="py-4 text-center text-xs leading-5 text-foreground-muted">
+                            سانسی برای این تاریخ ثبت نشده است.
+                        </p>
+                    ) : (
+                        <div className="grid grid-cols-2 gap-2">
+                            {slots.map((slot) => {
+                                const timeLabel = `${slot.start} - ${slot.end}`;
 
-                            <div className="flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
-                                {day.slots.map((slot) => {
-                                    const key = `${day.id}:${slot.id}`;
-
-                                    if (slot.state === 'reserved') {
-                                        return (
-                                            <div
-                                                key={slot.id}
-                                                className="flex min-w-25 shrink-0 flex-col gap-0.5 rounded-xl bg-surface-high/60 px-3 py-2 opacity-50"
-                                            >
-                                                <span className="text-center text-xs leading-4 font-semibold text-outline line-through">
-                                                    {slot.time}
-                                                </span>
-                                                <span className="text-center text-[10px] leading-[15px] text-outline">
-                                                    رزرو شد
-                                                </span>
-                                            </div>
-                                        );
-                                    }
-
-                                    const selected = key === selectedSlotKey;
-
+                                if (!slot.available) {
                                     return (
-                                        <button
-                                            key={slot.id}
-                                            type="button"
-                                            aria-pressed={selected}
-                                            onClick={() => onSelectSlot(day, slot)}
-                                            className={`flex min-w-27.5 shrink-0 flex-col items-center gap-0.5 rounded-xl px-2.5 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
-                                                selected
-                                                    ? 'bg-primary text-on-accent shadow-action'
-                                                    : 'bg-surface-card hover:bg-surface-high'
+                                        <div
+                                            key={slot.start}
+                                            className="flex flex-col gap-0.5 rounded-xl bg-surface-high/60 px-3 py-2.5 opacity-50"
+                                        >
+                                            <span className="text-center text-xs leading-4 font-semibold text-outline line-through">
+                                                {timeLabel}
+                                            </span>
+                                            <span className="text-center text-[10px] leading-[15px] text-outline">
+                                                رزرو شد
+                                            </span>
+                                        </div>
+                                    );
+                                }
+
+                                const slotKey = `${selectedDate}:${slot.start}`;
+                                const selected = slotKey === selectedSlotKey;
+
+                                return (
+                                    <button
+                                        key={slot.start}
+                                        type="button"
+                                        aria-pressed={selected}
+                                        onClick={() => onSelectSlot(slot)}
+                                        className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+                                            selected
+                                                ? 'bg-primary text-on-accent shadow-action'
+                                                : 'bg-surface-card hover:bg-surface-high'
+                                        }`}
+                                    >
+                                        {selected ? (
+                                            <span className="flex items-center justify-center gap-2">
+                                                <MaskedIcon
+                                                    src="/assets/icons/facility/check-circle.svg"
+                                                    className="size-[11.667px]"
+                                                />
+                                                <span className="text-xs leading-4 font-bold">
+                                                    {timeLabel}
+                                                </span>
+                                            </span>
+                                        ) : (
+                                            <span className="text-xs leading-4 font-bold text-foreground">
+                                                {timeLabel}
+                                            </span>
+                                        )}
+
+                                        <span
+                                            className={`text-center text-[10px] leading-[15px] font-semibold ${
+                                                selected ? 'text-primary-fixed' : 'text-primary'
                                             }`}
                                         >
-                                            {selected ? (
-                                                <span className="flex items-center justify-center gap-2">
-                                                    <MaskedIcon
-                                                        src="/assets/icons/facility/check-circle.svg"
-                                                        className="size-[11.667px]"
-                                                    />
-                                                    <span className="text-xs leading-4 font-bold">
-                                                        {slot.time}
-                                                    </span>
-                                                </span>
-                                            ) : (
-                                                <span className="text-xs leading-4 font-bold text-foreground">
-                                                    {slot.time}
-                                                </span>
-                                            )}
-
-                                            <span
-                                                className={`text-center text-[10px] leading-[15px] font-semibold ${
-                                                    selected
-                                                        ? 'text-primary-fixed'
-                                                        : slot.priceNote
-                                                          ? 'text-foreground'
-                                                          : 'text-primary'
-                                                }`}
-                                            >
-                                                {slot.priceNote ??
-                                                    `${formatToman(slot.price)} تومان`}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                                            {formatToman(availability?.totalPrice ?? 0)} تومان
+                                        </span>
+                                    </button>
+                                );
+                            })}
                         </div>
-                    ))}
+                    )}
                 </div>
             </div>
         </section>

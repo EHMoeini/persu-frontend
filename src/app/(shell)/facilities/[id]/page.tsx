@@ -1,12 +1,25 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
-import { FacilityScreen } from '@/features/facility/components/facility-screen';
+import {
+    FacilityLoadingState,
+    FacilityScreen,
+} from '@/features/facility/components/facility-screen';
 
 export const metadata: Metadata = {
-    title: 'باشگاه بین‌المللی پدل و تنیس اسپین نیاوران | پرسو',
-    description: 'جزئیات مجموعه، امکانات، دیدگاه بازیکنان و جدول رزرواسیون هفتگی سانس‌ها.',
+    title: 'جزئیات مجموعه ورزشی | پرسو',
+    description: 'جزئیات مجموعه، امکانات، موقعیت مکانی و سانس‌های آزاد برای رزرو.',
 };
 
-export default function FacilityPage() {
-    return <FacilityScreen />;
+async function FacilityRouteContent({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params;
+    return <FacilityScreen facilityId={id} />;
+}
+
+export default function FacilityPage({ params }: { params: Promise<{ id: string }> }) {
+    return (
+        <Suspense fallback={<FacilityLoadingState />}>
+            <FacilityRouteContent params={params} />
+        </Suspense>
+    );
 }

@@ -8,19 +8,21 @@ import { formatToman, toPersianDigits } from '../facility.logic';
 import type { ISelectedSlot } from '../facility.models';
 
 type TFacilityBookingBarProps = {
-    selection: ISelectedSlot;
+    selection: ISelectedSlot | null;
     /** The shell Footer is on screen, so the bar steps aside. */
     hidden: boolean;
 };
 
 /** Sticky booking summary: the selected Time Slot plus the continue CTA. */
 export function FacilityBookingBar({ selection, hidden }: TFacilityBookingBarProps) {
-    const timeLabel = toPersianDigits(selection.time.replace(' - ', ' الی '));
-    const durationLabel = toPersianDigits(String(selection.durationMinutes));
-
     // When the BottomNav slides away, the bar docks into the space it frees
     // instead of hovering above an empty strip at the bottom of the screen.
     const docked = useBottomNavStore((state) => state.hidden);
+
+    if (!selection) return null;
+
+    const timeLabel = toPersianDigits(selection.time.replace(' - ', ' الی '));
+    const durationLabel = toPersianDigits(String(selection.durationMinutes));
 
     return (
         <div
@@ -50,14 +52,9 @@ export function FacilityBookingBar({ selection, hidden }: TFacilityBookingBarPro
                         </span>
 
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <div className="flex items-center gap-2">
-                                <p className="truncate text-xs leading-4 font-bold text-foreground">
-                                    {selection.dayLabel}
-                                </p>
-                                <span className="shrink-0 rounded-md bg-primary-fixed px-2 py-0.5 text-[11px] leading-[16.5px] font-semibold text-primary">
-                                    {selection.courtLabel}
-                                </span>
-                            </div>
+                            <p className="truncate text-xs leading-4 font-bold text-foreground">
+                                {selection.dayLabel}
+                            </p>
 
                             <div className="flex items-center gap-1.5 text-xs leading-4">
                                 <MaskedIcon
@@ -80,7 +77,7 @@ export function FacilityBookingBar({ selection, hidden }: TFacilityBookingBarPro
                     <button
                         type="button"
                         disabled
-                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-secondary-container px-6 py-3 text-sm leading-5 font-bold text-on-accent shadow-action disabled:cursor-not-allowed"
+                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-secondary-container px-6 py-3 text-sm leading-5 font-bold text-on-accent shadow-action disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <span>تایید و ادامه رزرو سانس</span>
                         <MaskedIcon

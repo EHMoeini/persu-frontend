@@ -60,7 +60,7 @@ export function useSearchScreen() {
 
     const results = useMemo(
         () =>
-            filterFacilities(data?.facilities ?? [], {
+            filterFacilities(data?.results ?? [], {
                 sport,
                 sort,
                 minRating,

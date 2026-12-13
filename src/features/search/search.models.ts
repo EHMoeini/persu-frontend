@@ -26,9 +26,12 @@ export interface IFacility {
     availability?: boolean;
 }
 
-/** The facility search envelope. */
+/** The paginated facility search envelope (`FacilityListResponse`). */
 export interface IFacilityListResponse {
-    facilities: IFacility[];
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: IFacility[];
 }
 
 /** Client-side filter state, mirrored into the URL. */
