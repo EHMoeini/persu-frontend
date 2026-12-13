@@ -21,6 +21,7 @@ export const EXTERNAL_ENDPOINTS = {
     RESERVATION_DETAIL: (id: string) => `api/reservations/${id}`,
     RESERVATION_CANCEL: (id: string) => `api/reservations/${id}/cancel`,
     PAYMENTS_INITIATE: 'api/payments/initiate',
+    PAYMENTS_CALLBACK: 'api/payments/callback',
     PAYMENT_DETAIL: (id: string) => `api/payments/${id}`,
     PAYMENT_VERIFY: (id: string) => `api/payments/${id}/verify`,
 } as const;
