@@ -46,3 +46,71 @@ const AUTH_ERROR_COPY: Record<string, string> = {
 export function mapAuthError(code?: string): string {
     return (code ? AUTH_ERROR_COPY[code] : undefined) ?? AUTH_COPY.genericError;
 }
+
+const AUTH_ROUTE_PREFIXES = [
+    '/user-check',
+    '/login',
+    '/register',
+    '/otp',
+    '/forgot-password',
+    '/complete-profile',
+] as const;
+
+const INTERNAL_ORIGIN = 'https://persu.local';
+
+function isAuthRoute(pathname: string): boolean {
+    return AUTH_ROUTE_PREFIXES.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`),
+    );
+}
+
+/**
+ * Validates a post-auth redirect target: must be a relative path starting with
+ * `/`, not `//`, without an explicit protocol, and not pointing into auth.
+ */
+export function sanitizeRedirectPath(value?: string | null): string | null {
+    const trimmed = value?.trim();
+    if (!trimmed) return null;
+
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+        return null;
+    }
+
+    if (trimmed.includes('://') || /[\r\n\0]/.test(trimmed)) {
+        return null;
+    }
+
+    try {
+        const parsed = new URL(trimmed, INTERNAL_ORIGIN);
+        if (parsed.origin !== INTERNAL_ORIGIN) return null;
+        if (isAuthRoute(parsed.pathname)) return null;
+    } catch {
+        return null;
+    }
+
+    return trimmed;
+}
+
+/** Builds an auth route URL while preserving sanitized query parameters. */
+export function buildAuthHref(
+    path: string,
+    params?: Record<string, string | null | undefined>,
+): string {
+    if (!params) return path;
+
+    const search = new URLSearchParams();
+    for (const [key, rawValue] of Object.entries(params)) {
+        if (!rawValue) continue;
+
+        if (key === 'redirect') {
+            const safeRedirect = sanitizeRedirectPath(rawValue);
+            if (safeRedirect) search.set('redirect', safeRedirect);
+            continue;
+        }
+
+        search.set(key, rawValue);
+    }
+
+    const query = search.toString();
+    return query ? `${path}?${query}` : path;
+}

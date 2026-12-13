@@ -80,3 +80,15 @@ export function profileDisplayName(profile: IProfile): string {
 export function profileSecondaryPhone(profile: IProfile): string | null {
     return profile.nickName?.trim() ? formatPhone(profile.phone) : null;
 }
+
+const PROFILE_ERROR_COPY: Record<string, string> = {
+    validation_error: 'اطلاعات وارد شده معتبر نیست.',
+    unauthorized: 'نشست شما منقضی شده است. دوباره وارد شوید.',
+};
+
+/** Maps a profile API error code to Persian UI copy. */
+export function mapProfileError(code?: string): string {
+    return (
+        (code ? PROFILE_ERROR_COPY[code] : undefined) ?? 'مشکلی پیش آمد. لطفاً دوباره تلاش کنید.'
+    );
+}

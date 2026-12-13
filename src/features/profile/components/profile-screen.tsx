@@ -28,7 +28,7 @@ export function ProfileScreen({ destructiveAction }: TProfileScreenProps) {
     const profile = status === 'authenticated' ? data?.user : undefined;
 
     useEffect(() => {
-        if (status === 'unauthenticated') router.replace('/user-check');
+        if (status === 'unauthenticated') router.replace('/user-check?redirect=%2Fprofile');
     }, [status, router]);
 
     return (

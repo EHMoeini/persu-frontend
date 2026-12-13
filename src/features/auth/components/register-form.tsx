@@ -10,7 +10,7 @@ import { TextField } from '@/components/ui/text-field';
 import { isHttpError } from '@/utils/http/http-core';
 
 import { useRegisterAccount } from '../auth.hook';
-import { mapAuthError } from '../auth.logic';
+import { buildAuthHref, mapAuthError } from '../auth.logic';
 import type { NationalPhone } from '../auth.phone';
 
 import { PasswordField } from './password-field';
@@ -21,12 +21,12 @@ const PASSWORD_MAX_LENGTH = 128;
 const FULL_NAME_MAX_LENGTH = 64;
 
 /** The register card — creates the account and signs the user in. */
-export function RegisterForm({ phone }: { phone: NationalPhone }) {
+export function RegisterForm({ phone, redirectTo }: { phone: NationalPhone; redirectTo?: string }) {
     const passwordId = useId();
     const [fullName, setFullName] = useState('');
     const [password, setPassword] = useState('');
     const [accepted, setAccepted] = useState(false);
-    const register = useRegisterAccount();
+    const register = useRegisterAccount(redirectTo);
     const errorCode = isHttpError(register.error) ? register.error.code : undefined;
     const error = register.error ? mapAuthError(errorCode) : null;
     const isDuplicate = errorCode === 'phone_already_registered';
@@ -85,7 +85,7 @@ export function RegisterForm({ phone }: { phone: NationalPhone }) {
                         <span>{error}</span>
                         {isDuplicate ? (
                             <Link
-                                href={`/login?phone=${phone}`}
+                                href={buildAuthHref('/login', { phone, redirect: redirectTo })}
                                 className="font-medium text-primary"
                             >
                                 ورود به حساب
