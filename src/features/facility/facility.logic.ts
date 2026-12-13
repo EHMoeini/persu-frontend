@@ -1,4 +1,4 @@
-import { formatRating, formatToman, toPersianDigits } from '@/utils/shared.util';
+import { toPersianDigits } from '@/utils/shared.util';
 
 import type {
     IAvailabilityResponse,
@@ -11,8 +11,6 @@ import type {
     IJalaliDayOption,
     ISelectedSlot,
 } from './facility.models';
-
-export { formatRating, formatToman, toPersianDigits };
 
 const RESERVATION_TIMEZONE = 'Asia/Tehran';
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +42,7 @@ const AMENITY_ICON_RULES: readonly {
     keywords: readonly string[];
     icon: string;
     iconClassName: string;
+    masked?: boolean;
 }[] = [
     {
         keywords: ['locker', 'shower', 'رختکن', 'دوش'],
@@ -80,7 +79,13 @@ const AMENITY_ICON_RULES: readonly {
 const DEFAULT_AMENITY_ICON = {
     icon: '/assets/icons/facility/check-circle.svg',
     iconClassName: 'size-[15px]',
+    masked: true,
 };
+
+/** Composite identifier for a Time Slot on a Jalali date. */
+export function toSlotKey(date: string, start: string): string {
+    return `${date}:${start}`;
+}
 
 /** Formats a Date as Jalali `YYYY-MM-DD` in the reservation timezone (`Asia/Tehran`). */
 export function toJalaliDateParam(date: Date): string {
@@ -171,6 +176,14 @@ function parseSports(sports: unknown): string[] {
             .map((item) => item.trim())
             .filter((item) => item.length > 0);
     }
+    if (sports && typeof sports === 'object') {
+        return Object.entries(sports as Record<string, unknown>)
+            .filter(([, value]) => Boolean(value))
+            .map(([key, value]) =>
+                typeof value === 'string' && value.trim() ? value.trim() : key.trim(),
+            )
+            .filter((item) => item.length > 0);
+    }
     return [];
 }
 
@@ -225,6 +238,7 @@ function parseAmenities(amenities: unknown): IFacilityAmenity[] {
             detail: entry.detail,
             icon: iconSpec.icon,
             iconClassName: iconSpec.iconClassName,
+            masked: iconSpec.masked,
         };
     });
 }
@@ -265,6 +279,7 @@ function buildSpecs(raw: IFacilityDetailResponse, sports: readonly string[]): IF
             label: toPersianDigits(raw.phone.trim()),
             icon: '/assets/icons/facility/check-circle.svg',
             iconClassName: 'size-[11.667px]',
+            masked: true,
         });
     }
 
@@ -315,7 +330,7 @@ export function toSelectedSlot(
               : day.fullLabel;
 
     return {
-        key: `${day.date}:${slot.start}`,
+        key: toSlotKey(day.date, slot.start),
         dayLabel,
         time: `${slot.start} - ${slot.end}`,
         price: availability.totalPrice,

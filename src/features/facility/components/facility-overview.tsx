@@ -1,7 +1,8 @@
 import { Card } from '@/components/ui/card';
 import { DesignIcon } from '@/components/ui/design-icon';
+import { MaskedIcon } from '@/components/ui/masked-icon';
+import { formatToman } from '@/utils/shared.util';
 
-import { formatToman } from '../facility.logic';
 import type { IFacilityDetailView } from '../facility.models';
 
 /** Title, address, real specs, description, amenities, and the pricing summary. */
@@ -31,7 +32,7 @@ export function FacilityOverview({ detail }: { detail: IFacilityDetailView }) {
                                     href={detail.mapHref}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="shrink-0 rounded text-xs leading-4 font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                                    className="shrink-0 rounded-sm text-xs leading-4 font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                                 >
                                     مشاهده نقشه
                                 </a>
@@ -47,7 +48,14 @@ export function FacilityOverview({ detail }: { detail: IFacilityDetailView }) {
                                 key={spec.id}
                                 className="flex h-8 items-center gap-1.5 rounded-lg bg-surface-muted px-3 py-1.5 text-xs leading-4 text-foreground"
                             >
-                                <DesignIcon src={spec.icon} className={spec.iconClassName} />
+                                {spec.masked ? (
+                                    <MaskedIcon
+                                        src={spec.icon}
+                                        className={`${spec.iconClassName} text-primary`}
+                                    />
+                                ) : (
+                                    <DesignIcon src={spec.icon} className={spec.iconClassName} />
+                                )}
                                 <span>{spec.label}</span>
                             </li>
                         ))}
@@ -77,10 +85,17 @@ export function FacilityOverview({ detail }: { detail: IFacilityDetailView }) {
                                     className="flex h-15 items-center gap-2.5 rounded-xl bg-surface-muted p-3"
                                 >
                                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-fixed">
-                                        <DesignIcon
-                                            src={amenity.icon}
-                                            className={amenity.iconClassName}
-                                        />
+                                        {amenity.masked ? (
+                                            <MaskedIcon
+                                                src={amenity.icon}
+                                                className={`${amenity.iconClassName} text-primary`}
+                                            />
+                                        ) : (
+                                            <DesignIcon
+                                                src={amenity.icon}
+                                                className={amenity.iconClassName}
+                                            />
+                                        )}
                                     </span>
 
                                     <div className="flex min-w-0 flex-1 flex-col">

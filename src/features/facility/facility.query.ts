@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { QUERY_KEYS } from '@/constants/query-keys.constant';
 
@@ -16,13 +16,12 @@ export function useFacilityDetail(id: string) {
     });
 }
 
-/** Live slots for one Jalali date (`YYYY-MM-DD`) and consecutive session count. */
-export function useFacilityAvailability(id: string, date: string, sessions = 1) {
+/** Live 1-hour Time Slots for one Jalali date (`YYYY-MM-DD`). */
+export function useFacilityAvailability(id: string, date: string) {
     return useQuery({
-        queryKey: QUERY_KEYS.FACILITY_AVAILABILITY(id, date, sessions),
-        queryFn: () => getFacilityAvailability(id, date, sessions),
+        queryKey: QUERY_KEYS.FACILITY_AVAILABILITY(id, date),
+        queryFn: () => getFacilityAvailability(id, date),
         enabled: Boolean(id && date),
-        placeholderData: keepPreviousData,
         retry: false,
     });
 }

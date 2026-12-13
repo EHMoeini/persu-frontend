@@ -95,6 +95,7 @@ describe('mapFacilityDetail', () => {
             district: 'معالی‌آباد',
             latitude: null,
             longitude: null,
+            sports: { futsal: 'فوتسال', volleyball: true, tennis: false },
             amenities: { wifi: true, cafe: 'بوفه سلامت', pool: false },
         };
 
@@ -103,6 +104,8 @@ describe('mapFacilityDetail', () => {
         expect(view.gallery).toHaveLength(0);
         expect(view.mapHref).toBeNull();
         expect(view.address).toBe('شیراز، معالی‌آباد');
+        expect(view.sportLabel).toBe('فوتسال');
+        expect(view.specs.find((spec) => spec.id === 'sports')?.label).toBe('فوتسال، volleyball');
         expect(view.amenities.map((amenity) => amenity.title)).toEqual(['wifi', 'بوفه سلامت']);
     });
 });

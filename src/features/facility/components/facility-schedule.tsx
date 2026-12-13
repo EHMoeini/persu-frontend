@@ -1,10 +1,12 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { DesignIcon } from '@/components/ui/design-icon';
 import { MaskedIcon } from '@/components/ui/masked-icon';
+import { formatToman, toPersianDigits } from '@/utils/shared.util';
 
-import { formatToman, toPersianDigits } from '../facility.logic';
+import { toSlotKey } from '../facility.logic';
 import type {
     IAvailabilityResponse,
     IAvailabilitySlot,
@@ -48,7 +50,7 @@ const LEGEND_ITEMS = [
 ] as const;
 
 const NAVIGATOR_BUTTON_CLASS_NAME =
-    'flex h-8 w-[31px] shrink-0 items-center justify-center rounded-lg bg-surface-card transition-colors hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+    'flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-card transition-colors hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /** Single-date availability viewer with a 7-day Jalali selector strip and week stepper. */
 export function FacilitySchedule({
@@ -72,7 +74,7 @@ export function FacilitySchedule({
 
     return (
         <section aria-labelledby="facility-schedule-title" className="px-4 pb-6">
-            <div className="flex flex-col rounded-2xl bg-surface-card p-4 drop-shadow-subtle">
+            <Card radiusClassName="rounded-2xl" className="flex flex-col p-4">
                 <div className="flex flex-col gap-0.5 pb-4">
                     <h2
                         id="facility-schedule-title"
@@ -242,7 +244,7 @@ export function FacilitySchedule({
                                     );
                                 }
 
-                                const slotKey = `${selectedDate}:${slot.start}`;
+                                const slotKey = toSlotKey(selectedDate, slot.start);
                                 const selected = slotKey === selectedSlotKey;
 
                                 return (
@@ -286,7 +288,7 @@ export function FacilitySchedule({
                         </div>
                     )}
                 </div>
-            </div>
+            </Card>
         </section>
     );
 }

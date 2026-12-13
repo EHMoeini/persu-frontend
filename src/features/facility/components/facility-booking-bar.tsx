@@ -1,10 +1,11 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { DesignIcon } from '@/components/ui/design-icon';
 import { MaskedIcon } from '@/components/ui/masked-icon';
 import { useBottomNavStore } from '@/stores/bottom-nav.store';
+import { formatToman, toPersianDigits } from '@/utils/shared.util';
 
-import { formatToman, toPersianDigits } from '../facility.logic';
 import type { ISelectedSlot } from '../facility.models';
 
 type TFacilityBookingBarProps = {
@@ -74,17 +75,19 @@ export function FacilityBookingBar({ selection, hidden }: TFacilityBookingBarPro
                         </div>
                     </div>
 
-                    <button
-                        type="button"
+                    <Button
+                        variant="secondary"
                         disabled
-                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-secondary-container px-6 py-3 text-sm leading-5 font-bold text-on-accent shadow-action disabled:cursor-not-allowed disabled:opacity-60"
+                        className="mt-3"
+                        icon={
+                            <MaskedIcon
+                                src="/assets/icons/arrow-continue.svg"
+                                className="size-3 text-on-accent"
+                            />
+                        }
                     >
-                        <span>تایید و ادامه رزرو سانس</span>
-                        <MaskedIcon
-                            src="/assets/icons/arrow-continue.svg"
-                            className="size-3 text-on-accent"
-                        />
-                    </button>
+                        تایید و ادامه رزرو سانس
+                    </Button>
                 </aside>
             </div>
         </div>

@@ -1,7 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { DesignIcon } from '@/components/ui/design-icon';
-
-import { formatRating, toPersianDigits } from '../facility.logic';
+import { formatRating, toPersianDigits } from '@/utils/shared.util';
 
 /** Rating summary; hidden when the facility has no recorded ratings yet. */
 export function FacilityReviews({ rating, ratingCount }: { rating: number; ratingCount: number }) {

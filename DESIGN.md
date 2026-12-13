@@ -354,7 +354,7 @@ Shipped cards (`FacilityCard` search result, `PopularFacilityCard` landing, faci
 - `Card`, `surface-card`, `rounded-2xl`, `overflow-hidden`, `border-surface-high/70`, `shadow-input`→`shadow-action` hover, `p-3`/`p-5`; `StaticImage`.
 - **Top media block:** `aspect-[16/10]` (prose 16:9 not current; facility overview `aspect-[16/10]`, thumbnails `aspect-[4/3]`); rounded-top; sport pill `rounded-full bg-primary/85 text-on-accent`; **price badge** `rounded-md bg-surface-inverse/80 text-foreground-inverse`; rating `text-secondary`; type tag.
 - **Footer/live availability:** «۴ سانس خالی امروز» / «سانس خالی امروز» / «ظرفیت تکمیل»; available `text-tertiary`, unavailable `text-outline-muted`, `availability` icon; `success` `#10b981` for confirmed bookings. (Prose `turf-success` not token; current card uses `tertiary`, not `success`, for availability.)
-- Facility page structure (this branch): `FacilityTopBar`, `FacilityGallery`, `FacilityOverview`, `FacilityReviews`, `FacilitySchedule`, `FacilityBookingBar`; mocked `FACILITY_DETAIL`.
+- Facility page structure (this branch): `FacilityTopBar`, `FacilityGallery`, `FacilityOverview`, `FacilityReviews`, `FacilitySchedule`, `FacilityBookingBar`; live `FacilityDetail` + `AvailabilityResponse`.
 
 ### Input Fields & Search
 

@@ -6,7 +6,8 @@ import { DesignIcon } from '@/components/ui/design-icon';
 import { MaskedIcon } from '@/components/ui/masked-icon';
 import { StaticImage } from '@/components/ui/static-image';
 
-import { formatRating, toPersianDigits } from '../facility.logic';
+import { formatRating, toPersianDigits } from '@/utils/shared.util';
+
 import type { IFacilityDetailView } from '../facility.models';
 
 const CONTROL_CLASS_NAME =

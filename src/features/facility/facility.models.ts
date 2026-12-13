@@ -75,6 +75,7 @@ export interface IFacilitySpec {
     label: string;
     icon: string;
     iconClassName: string;
+    masked?: boolean;
 }
 
 /** One service tile in the amenities bento grid. */
@@ -84,6 +85,7 @@ export interface IFacilityAmenity {
     detail?: string;
     icon: string;
     iconClassName: string;
+    masked?: boolean;
 }
 
 /** One selectable Jalali day in the 7-day date strip. */

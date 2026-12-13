@@ -14,6 +14,7 @@ import {
     mapFacilityDetail,
     toJalaliDateParam,
     toSelectedSlot,
+    toSlotKey,
 } from '../facility.logic';
 import type { IAvailabilitySlot, ISelectedSlot } from '../facility.models';
 import { useFacilityAvailability, useFacilityDetail } from '../facility.query';
@@ -46,7 +47,7 @@ export function FacilityScreen({ facilityId }: { facilityId: string }) {
 
     const footerInView = useFooterInView();
     const detailQuery = useFacilityDetail(facilityId);
-    const availabilityQuery = useFacilityAvailability(facilityId, selectedDate, 1);
+    const availabilityQuery = useFacilityAvailability(facilityId, selectedDate);
 
     const days = useMemo(() => buildWeekDays(weekOffset), [weekOffset]);
     const weekLabel = useMemo(() => formatWeekRangeLabel(days), [days]);
@@ -94,7 +95,7 @@ export function FacilityScreen({ facilityId }: { facilityId: string }) {
 
     const detail = mapFacilityDetail(detailQuery.data);
     const freeSlotsToday =
-        selectedDate === todayDate && availabilityQuery.data
+        selectedDate === todayDate && availabilityQuery.data?.date === todayDate
             ? availabilityQuery.data.slots.filter((slot) => slot.available).length
             : undefined;
 
@@ -116,7 +117,7 @@ export function FacilityScreen({ facilityId }: { facilityId: string }) {
         const availability = availabilityQuery.data;
         if (!activeDay || !availability) return;
 
-        const key = `${activeDay.date}:${slot.start}`;
+        const key = toSlotKey(activeDay.date, slot.start);
         setSelection((current) =>
             current?.key === key ? null : toSelectedSlot(activeDay, slot, availability),
         );
