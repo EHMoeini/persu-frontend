@@ -103,7 +103,7 @@ export interface IAvailabilityFacility {
     name: string;
     type?: string;
     city?: string;
-    openingHours: string;
+    openingHours?: string;
     price: number;
     availability?: boolean;
 }

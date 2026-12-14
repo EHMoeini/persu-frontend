@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import {
     buildRebookDateOptions,
     countReservations,
+    extractNextPageNumber,
     filterReservations,
     formatFullJalaliDate,
     formatReservationDate,
@@ -10,10 +11,12 @@ import {
     formatShortReservationId,
     getBookingErrorMessage,
     mapReservation,
+    parsePaymentReturnParams,
     paymentStatusLabel,
     reservationStatusLabel,
 } from './bookings.logic';
 import type { IReservationWire } from './bookings.models';
+import { availabilityResponseSchema } from './bookings.schema';
 
 function makeWire(overrides: Partial<IReservationWire> = {}): IReservationWire {
     return {
@@ -166,7 +169,85 @@ describe('labels and date helpers', () => {
 
     test('maps API error codes and fallback statuses to Persian copy', () => {
         expect(getBookingErrorMessage('slot_unavailable', 409)).toContain('پر شده');
+        expect(getBookingErrorMessage('payment_gateway_unavailable', 502)).toContain(
+            'درگاه پرداخت بانکی',
+        );
+        expect(getBookingErrorMessage('payment_verification_unavailable', 502)).toContain(
+            'استعلام و تایید پرداخت',
+        );
+        expect(getBookingErrorMessage(undefined, 502)).toContain('درگاه پرداخت');
         expect(getBookingErrorMessage(undefined, 404)).toContain('پیدا نشد');
         expect(getBookingErrorMessage(undefined, 500)).toContain('خطا در برقراری ارتباط');
+    });
+
+    test('extracts next page number from paginated next URLs', () => {
+        expect(extractNextPageNumber(null)).toBeUndefined();
+        expect(
+            extractNextPageNumber('https://api.persu.fpna.ir/api/reservations?page=2&page_size=20'),
+        ).toBe(2);
+        expect(extractNextPageNumber('/api/reservations?page=3')).toBe(3);
+        expect(extractNextPageNumber('/api/reservations')).toBeUndefined();
+    });
+
+    test('parses gateway return search params without treating mock=1 as a gateway return', () => {
+        expect(parsePaymentReturnParams(new URLSearchParams())).toEqual({
+            isGatewayReturn: false,
+            paymentId: null,
+            status: null,
+            authority: null,
+            isFailureStatus: false,
+        });
+
+        expect(parsePaymentReturnParams(new URLSearchParams('mock=1'))).toEqual({
+            isGatewayReturn: false,
+            paymentId: null,
+            status: null,
+            authority: null,
+            isFailureStatus: false,
+        });
+
+        expect(
+            parsePaymentReturnParams(new URLSearchParams('payment_id=pay-1&status=paid')),
+        ).toEqual({
+            isGatewayReturn: true,
+            paymentId: 'pay-1',
+            status: 'paid',
+            authority: null,
+            isFailureStatus: false,
+        });
+
+        expect(
+            parsePaymentReturnParams(new URLSearchParams('Authority=A000123&Status=NOK')),
+        ).toEqual({
+            isGatewayReturn: true,
+            paymentId: null,
+            status: 'nok',
+            authority: 'A000123',
+            isFailureStatus: true,
+        });
+    });
+
+    test('parses facility availability response without openingHours', () => {
+        const parsed = availabilityResponseSchema.parse({
+            facility: {
+                id: 'f-1',
+                name: 'مجموعه پدل',
+                type: 'پدل',
+                city: 'تهران',
+                price: 500_000,
+                availability: true,
+            },
+            date: '1405-09-22',
+            gregorianDate: '2026-12-13',
+            timezone: 'Asia/Tehran',
+            sessions: 1,
+            durationMinutes: 60,
+            pricePerSession: 500_000,
+            totalPrice: 500_000,
+            slots: [],
+        });
+
+        expect(parsed.facility.openingHours).toBeUndefined();
+        expect(parsed.facility.id).toBe('f-1');
     });
 });

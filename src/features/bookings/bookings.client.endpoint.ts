@@ -84,15 +84,16 @@ function filterMockReservations(
     return items.filter((item) => matchesReservationParams(item, params));
 }
 
+const isMocksEnabled = () => process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
+
 function buildReservationListQuery(params: IReservationListParams): string {
-    const searchParams = new URLSearchParams({
-        page_size: String(params.page_size ?? 100),
-    });
+    const searchParams = new URLSearchParams();
 
     if (params.status) searchParams.set('status', params.status);
     if (params.facility) searchParams.set('facility', params.facility);
     if (params.date) searchParams.set('date', params.date);
     if (params.page !== undefined) searchParams.set('page', String(params.page));
+    if (params.page_size !== undefined) searchParams.set('page_size', String(params.page_size));
 
     return searchParams.toString();
 }
@@ -131,20 +132,23 @@ function buildMockVerifyResponse(paymentId: string): IPaymentCallbackResponse {
     return paymentCallbackResponseSchema.parse({ payment, reservation });
 }
 
-/** GET /api/reservations — authenticated user's reservations, merged with local mock reservations. */
+/** GET /api/reservations — authenticated user's reservations (merged with local mocks only when enabled). */
 export async function getReservations(
     params: IReservationListParams = {},
 ): Promise<IPaginatedReservationResponse> {
     const query = buildReservationListQuery(params);
+    const url = `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.RESERVATIONS}${query ? `?${query}` : ''}`;
+
+    if (!isMocksEnabled()) {
+        const response = await httpClient.get<unknown>(url, undefined, { auth: true });
+        return paginatedReservationResponseSchema.parse(response);
+    }
+
     const allMocks = listMockReservations();
     const filteredMocks = filterMockReservations(allMocks, params);
 
     try {
-        const response = await httpClient.get<unknown>(
-            `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.RESERVATIONS}?${query}`,
-            undefined,
-            { auth: true },
-        );
+        const response = await httpClient.get<unknown>(url, undefined, { auth: true });
 
         const parsed = paginatedReservationResponseSchema.parse(response);
         if (allMocks.length === 0 || (params.page !== undefined && params.page > 1)) {
@@ -195,8 +199,17 @@ export async function getReservations(
     }
 }
 
-/** GET /api/reservations/{id} — single reservation details (live or local mock). */
+/** GET /api/reservations/{id} — single reservation details (live, or local mock when enabled). */
 export async function getReservation(id: string): Promise<IReservationWire> {
+    if (!isMocksEnabled()) {
+        const response = await httpClient.get<unknown>(
+            `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.RESERVATION_DETAIL(id)}`,
+            undefined,
+            { auth: true, skipErrorRedirect: true },
+        );
+        return reservationWireSchema.parse(response);
+    }
+
     if (isMockId(id)) {
         const mock = getMockReservation(id);
         if (!mock) {
@@ -238,7 +251,7 @@ export async function createReservation(
 ): Promise<IReservationCreateResponse> {
     const payload = reservationCreateInputSchema.parse(input);
 
-    if (isMockFacilityId(payload.facility)) {
+    if (isMocksEnabled() && isMockFacilityId(payload.facility)) {
         const detail = getMockFacilityDetail(payload.facility);
         const created = createMockReservation({
             facility: {
@@ -270,6 +283,16 @@ export async function createReservation(
 
 /** POST /api/reservations/{id}/cancel — cancels a reservation and releases its slots. */
 export async function cancelReservation(id: string): Promise<IReservationWire> {
+    if (!isMocksEnabled()) {
+        const response = await httpClient.post<unknown>(
+            `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.RESERVATION_CANCEL(id)}`,
+            undefined,
+            undefined,
+            { auth: true, skipErrorRedirect: true },
+        );
+        return reservationWireSchema.parse(response);
+    }
+
     if (isMockId(id)) {
         try {
             return reservationWireSchema.parse(cancelMockReservation(id));
@@ -309,7 +332,7 @@ export async function getFacilityAvailability(
     date: string,
     sessions = 1,
 ): Promise<IAvailabilityResponse> {
-    if (isMockFacilityId(facilityId)) {
+    if (isMocksEnabled() && isMockFacilityId(facilityId)) {
         return availabilityResponseSchema.parse(getMockAvailability(facilityId, date, sessions));
     }
 
@@ -329,6 +352,16 @@ export async function getFacilityAvailability(
 
 /** POST /api/payments/initiate — resumes an existing pending payment URL. */
 export async function initiatePayment(reservationId: string): Promise<IReservationCreateResponse> {
+    if (!isMocksEnabled()) {
+        const response = await httpClient.post<unknown>(
+            `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.PAYMENTS_INITIATE}`,
+            { reservationId },
+            undefined,
+            { auth: true, skipErrorRedirect: true },
+        );
+        return reservationCreateResponseSchema.parse(response);
+    }
+
     if (isMockId(reservationId)) {
         return buildMockInitiateResponse(reservationId);
     }
@@ -352,6 +385,15 @@ export async function initiatePayment(reservationId: string): Promise<IReservati
 
 /** GET /api/payments/{id} — read-only payment state. */
 export async function getPayment(paymentId: string): Promise<IPayment> {
+    if (!isMocksEnabled()) {
+        const response = await httpClient.get<unknown>(
+            `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.PAYMENT_DETAIL(paymentId)}`,
+            undefined,
+            { auth: true, skipErrorRedirect: true },
+        );
+        return paymentSchema.parse(response);
+    }
+
     if (isMockId(paymentId)) {
         const payment = getMockPayment(paymentId);
         if (!payment) {
@@ -389,6 +431,16 @@ export const getPaymentDetail = getPayment;
 
 /** POST /api/payments/{id}/verify — refreshes server-side payment and reservation state. */
 export async function verifyPayment(paymentId: string): Promise<IPaymentCallbackResponse> {
+    if (!isMocksEnabled()) {
+        const response = await httpClient.post<unknown>(
+            `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.PAYMENT_VERIFY(paymentId)}`,
+            undefined,
+            undefined,
+            { auth: true, skipErrorRedirect: true },
+        );
+        return paymentCallbackResponseSchema.parse(response);
+    }
+
     if (isMockId(paymentId)) {
         return buildMockVerifyResponse(paymentId);
     }
@@ -421,6 +473,10 @@ export async function submitMockPaymentOutcome(
     outcome: 'success' | 'failed',
     context?: IMockPaymentOutcomeContext,
 ): Promise<IPaymentCallbackResponse> {
+    if (!isMocksEnabled()) {
+        throw createNotFoundError(EXTERNAL_ENDPOINTS.PAYMENT_VERIFY(id), 'Mocks are disabled');
+    }
+
     try {
         const seed = context?.reservation
             ? {

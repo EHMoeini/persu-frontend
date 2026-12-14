@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { QUERY_KEYS } from '@/constants/query-keys.constant';
 import { useAuthStore } from '@/stores/auth.store';
@@ -11,6 +11,7 @@ import {
     getReservation,
     getReservations,
 } from './bookings.client.endpoint';
+import { extractNextPageNumber } from './bookings.logic';
 
 import type { IReservationListParams } from './bookings.models';
 
@@ -27,6 +28,28 @@ export function useReservations(params?: IReservationListParams) {
             ? ([...QUERY_KEYS.RESERVATIONS, params] as const)
             : QUERY_KEYS.RESERVATIONS,
         queryFn: () => getReservations(params),
+        enabled: status === 'authenticated',
+        retry: false,
+    });
+}
+
+/** Paginated list of the authenticated user's reservations. */
+export function useInfiniteReservations(params?: Omit<IReservationListParams, 'page'>) {
+    const status = useAuthStore((state) => state.status);
+    const hasParams = Boolean(
+        params && (params.status || params.facility || params.date || params.page_size),
+    );
+
+    return useInfiniteQuery({
+        queryKey: hasParams
+            ? ([...QUERY_KEYS.RESERVATIONS, 'infinite', params] as const)
+            : ([...QUERY_KEYS.RESERVATIONS, 'infinite'] as const),
+        queryFn: ({ pageParam }) => getReservations({ ...params, page: pageParam }),
+        initialPageParam: 1,
+        getNextPageParam: (lastPage, _allPages, lastPageParam) => {
+            if (!lastPage.next) return undefined;
+            return extractNextPageNumber(lastPage.next) ?? lastPageParam + 1;
+        },
         enabled: status === 'authenticated',
         retry: false,
     });
