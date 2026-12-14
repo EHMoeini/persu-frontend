@@ -14,11 +14,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { isHttpError } from '@/utils/http/http-core';
 
 import { getMeProfile } from '../facility.client.endpoint';
-import {
-    useCreateFacilityReservation,
-    useFooterInView,
-    useUpdateMeProfile,
-} from '../facility.hook';
+import { useCreateFacilityReservation, useUpdateMeProfile } from '../facility.hook';
 import {
     MIN_PLAYERS,
     MIN_SESSIONS,
@@ -83,7 +79,6 @@ export function FacilityScreen({ facilityId }: { facilityId: string }) {
     const [nickNameInput, setNickNameInput] = useState('');
     const [nickNameError, setNickNameError] = useState<string | null>(null);
 
-    const footerInView = useFooterInView();
     const detailQuery = useFacilityDetail(facilityId);
     const availabilityQuery = useFacilityAvailability(facilityId, selectedDate, sessions);
     const profileQuery = useMeProfile(authStatus === 'authenticated');
@@ -349,7 +344,6 @@ export function FacilityScreen({ facilityId }: { facilityId: string }) {
             />
             <FacilityBookingBar
                 selection={selection}
-                hidden={footerInView}
                 isSubmitting={isCheckingProfile || createReservationMutation.isPending}
                 errorMessage={submitError}
                 onConfirm={() => void handleConfirmBooking()}
