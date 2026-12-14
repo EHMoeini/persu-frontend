@@ -9,19 +9,20 @@ import { StaticImage } from '@/components/ui/static-image';
 import { isHttpError } from '@/utils/http/http-core';
 
 import { useOtpFlow } from '../auth.hook';
-import { mapAuthError } from '../auth.logic';
+import { buildAuthHref, mapAuthError } from '../auth.logic';
 import { formatPhone, type NationalPhone } from '../auth.phone';
 
 import { OtpInput } from './otp-input';
 import { ResendOtpRow } from './resend-otp-row';
 
 /** The OTP card — verifies the 6-digit code sent to the phone number below. */
-export function OtpForm({ phone }: { phone: NationalPhone }) {
+export function OtpForm({ phone, redirectTo }: { phone: NationalPhone; redirectTo?: string }) {
     const router = useRouter();
     const labelId = useId();
     const errorId = useId();
     const { code, setCode, submit, countdown, resend, verify, send } = useOtpFlow(phone, {
         autoSend: true,
+        redirect: redirectTo,
     });
     const mutationError = verify.error ?? send.error;
     const error = mutationError
@@ -34,7 +35,11 @@ export function OtpForm({ phone }: { phone: NationalPhone }) {
                 <div className="flex h-12 items-center justify-between gap-2 rounded-xl bg-surface-muted ps-3 pe-2">
                     <button
                         type="button"
-                        onClick={() => router.push(`/user-check?phone=${phone}`)}
+                        onClick={() =>
+                            router.push(
+                                buildAuthHref('/user-check', { phone, redirect: redirectTo }),
+                            )
+                        }
                         disabled={verify.isPending}
                         className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] leading-4.25 font-medium text-primary disabled:cursor-not-allowed disabled:opacity-40"
                     >

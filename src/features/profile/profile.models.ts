@@ -17,6 +17,8 @@ export interface IProfileResponse {
 export interface IProfileUpdate {
     /** Empty string clears the display name. */
     nickName?: string;
+    /** Optional avatar URL; empty string clears it. */
+    avatar?: string;
 }
 
 export interface IWalletSummary {

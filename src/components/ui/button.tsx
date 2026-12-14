@@ -8,14 +8,17 @@ type TButtonProps = {
     /** Trailing icon — placed after the label in reading order (left of it in RTL). */
     icon?: ReactNode;
     loading?: boolean;
-    /** Solid primary action or the soft accent used by compact in-card actions. */
-    variant?: 'primary' | 'soft';
-    /** Compact pill; only meaningful with `variant="soft"`. */
-    size?: 'sm';
+    /** Solid primary, energetic secondary, or compact soft accent. */
+    variant?: 'primary' | 'secondary' | 'soft';
+    /** Compact pill or in-card action; only meaningful with `variant="soft"`. */
+    size?: 'sm' | 'card';
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
 const PRIMARY_CLASS_NAME =
     'flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm leading-5 font-bold text-on-accent shadow-action transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+
+const SECONDARY_CLASS_NAME =
+    'flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-secondary-container px-4 text-sm leading-5 font-bold text-on-accent shadow-action transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /** Primary action button — Figma "Primary Action Button". */
 export function Button({
@@ -26,19 +29,22 @@ export function Button({
     size = 'sm',
     disabled,
     type = 'button',
+    className,
     ...rest
 }: TButtonProps) {
     const variantClassName =
         variant === 'soft'
             ? `${BUTTON_BASE_CLASS_NAME} ${BUTTON_VARIANT_SIZE_CLASS_NAMES.soft[size]}`
-            : PRIMARY_CLASS_NAME;
+            : variant === 'secondary'
+              ? SECONDARY_CLASS_NAME
+              : PRIMARY_CLASS_NAME;
 
     return (
         <button
             type={type}
             disabled={disabled || loading}
             aria-busy={loading || undefined}
-            className={`${variantClassName} disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none`}
+            className={`${variantClassName} disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none ${className ?? ''}`}
             {...rest}
         >
             <span>{children}</span>

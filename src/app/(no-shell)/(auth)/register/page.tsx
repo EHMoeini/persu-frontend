@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { AuthSectionHeader } from '@/components/auth/auth-section-header';
+import { buildAuthHref, sanitizeRedirectPath } from '@/features/auth/auth.logic';
 import { parsePhone } from '@/features/auth/auth.phone';
 import { RegisterForm } from '@/features/auth/components/register-form';
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 type TRegisterPageProps = {
-    searchParams: Promise<{ phone?: string }>;
+    searchParams: Promise<{ phone?: string; redirect?: string }>;
 };
 
 export default function RegisterPage({ searchParams }: TRegisterPageProps) {
@@ -25,11 +26,12 @@ export default function RegisterPage({ searchParams }: TRegisterPageProps) {
 }
 
 async function RegisterContent({ searchParams }: TRegisterPageProps) {
-    const { phone } = await searchParams;
+    const { phone, redirect: rawRedirect } = await searchParams;
     const parsedPhone = phone ? parsePhone(phone) : null;
+    const redirectTarget = sanitizeRedirectPath(rawRedirect);
 
     if (!parsedPhone) {
-        redirect('/user-check');
+        redirect(buildAuthHref('/user-check', { redirect: redirectTarget }));
     }
 
     return (
@@ -40,7 +42,7 @@ async function RegisterContent({ searchParams }: TRegisterPageProps) {
                 subtitle="برای رزرو آسان زمین‌ها و سالن‌های ورزشی ثبت‌نام کنید."
             />
 
-            <RegisterForm phone={parsedPhone} />
+            <RegisterForm phone={parsedPhone} redirectTo={redirectTarget ?? undefined} />
         </>
     );
 }

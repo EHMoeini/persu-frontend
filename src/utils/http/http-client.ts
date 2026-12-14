@@ -14,6 +14,11 @@ const STATUS_REDIRECT: Record<number, string> = {
 
 const OFFLINE_REDIRECT = '/errors/offline';
 
+const AUTH_ROUTES = ['/user-check', '/login', '/register', '/otp', '/forgot-password'] as const;
+
+const isAuthRoute = (pathname: string) =>
+    AUTH_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 const navigate = (route: string) => {
@@ -101,7 +106,12 @@ export const createBrowserHttp = (baseUrl?: string) => {
 
                     if (isSessionExpired(refreshError) || !hasRefreshToken) {
                         useAuthStore.getState().clearSession();
-                        if (!opts.skipErrorRedirect) navigate('/user-check');
+                        if (!opts.skipErrorRedirect && !isAuthRoute(window.location.pathname)) {
+                            const redirect = encodeURIComponent(
+                                `${window.location.pathname}${window.location.search}`,
+                            );
+                            navigate(`/user-check?redirect=${redirect}`);
+                        }
                     }
 
                     throw refreshError;

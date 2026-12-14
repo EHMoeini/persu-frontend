@@ -32,8 +32,8 @@ export const PROFILE_MENU_ITEMS: readonly IProfileMenuItem[] = [
     },
     {
         id: 'support-center',
-        label: 'مرکز پشتیبانی',
-        href: '/support',
+        label: 'دستیار هوشمند و پشتیبانی',
+        href: '/chat',
         icon: '/assets/icons/landing/support-headset.svg',
         iconClassName: 'h-[15px] w-[16.667px]',
     },
@@ -79,4 +79,16 @@ export function profileDisplayName(profile: IProfile): string {
 /** Secondary phone line; only shown when a display name exists. */
 export function profileSecondaryPhone(profile: IProfile): string | null {
     return profile.nickName?.trim() ? formatPhone(profile.phone) : null;
+}
+
+const PROFILE_ERROR_COPY: Record<string, string> = {
+    validation_error: 'اطلاعات وارد شده معتبر نیست.',
+    unauthorized: 'نشست شما منقضی شده است. دوباره وارد شوید.',
+};
+
+/** Maps a profile API error code to Persian UI copy. */
+export function mapProfileError(code?: string): string {
+    return (
+        (code ? PROFILE_ERROR_COPY[code] : undefined) ?? 'مشکلی پیش آمد. لطفاً دوباره تلاش کنید.'
+    );
 }

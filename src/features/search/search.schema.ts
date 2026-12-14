@@ -16,5 +16,8 @@ const facilitySchema: z.ZodType<IFacility> = z.object({
 });
 
 export const facilityListResponseSchema: z.ZodType<IFacilityListResponse> = z.object({
-    facilities: z.array(facilitySchema),
+    count: z.number(),
+    next: z.string().nullable(),
+    previous: z.string().nullable(),
+    results: z.array(facilitySchema),
 });

@@ -17,15 +17,17 @@ import { ResendOtpRow } from './resend-otp-row';
 
 type TLoginFormProps = {
     phone: NationalPhone;
+    redirectTo?: string;
     /** Switches the card to password login. */
     onUsePassword: () => void;
 };
 
 /** The login card — OTP verification for an existing account. */
-export function LoginForm({ phone, onUsePassword }: TLoginFormProps) {
+export function LoginForm({ phone, redirectTo, onUsePassword }: TLoginFormProps) {
     const errorId = useId();
     const { code, setCode, submit, countdown, resend, verify, send } = useOtpFlow(phone, {
         autoSend: true,
+        redirect: redirectTo,
     });
     const mutationError = verify.error ?? send.error;
     const error = mutationError

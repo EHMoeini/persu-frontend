@@ -65,20 +65,32 @@ _Avoid_: auth state, login state, token
 ### Facilities and booking
 
 **Facility**:
-A listed sports hall or club on Persu that offers one or more bookable Courts. The API and the code call it a Facility; the UI term is مجموعه ورزشی.
+A listed sports hall or club on Persu that users book as a whole unit. The API and the code call it a Facility; the UI term is مجموعه ورزشی.
 _Avoid_: venue, club
 
 **Court**:
-A bookable playing surface at a Facility — a football pitch, volleyball court, tennis court, futsal hall, padel court, etc. UI term: زمین / سالن.
+A specific playing surface inside a Facility (e.g. a pitch, futsal hall, or padel court); currently reserved at the Facility level rather than individually. UI term: زمین / سالن.
 _Avoid_: field, location
 
 **Time Slot**:
-A fixed date and time interval on a Court that a User can book. UI term: سانس.
+A fixed Jalali date and consecutive one-hour interval (`sessions`) at a Facility that a User can book. UI term: سانس.
 _Avoid_: session, appointment
 
 **Availability**:
-The Time Slots on a Facility's Courts that are still free to book on a given day. UI term: سانس خالی.
+The Time Slots on a Facility that are still free to book on a given Jalali date. UI term: سانس خالی.
 _Avoid_: capacity, open slots
+
+**Amenity**:
+A service or piece of equipment a Facility offers alongside its playing areas - locker rooms, parking, equipment rental, café, coaching, or Wi-Fi. UI term: امکانات.
+_Avoid_: feature, service, facility
+
+**Review**:
+A player's rating and written feedback about a Facility. UI term: دیدگاه / نظر.
+_Avoid_: comment, feedback
+
+**Weekly Availability**:
+The seven-day Jalali date strip and per-day Time Slot view for a Facility, marking reserved, selected, and free Time Slots. UI term: جدول رزرواسیون سانس‌ها.
+_Avoid_: calendar, timetable
 
 **Sport**:
 The discipline a Facility or Court serves — football, padel/tennis, basketball, or swimming. UI term: ورزش.
@@ -89,5 +101,15 @@ The discovery surface where a User narrows Facilities by name, location, Sport, 
 _Avoid_: venue search, listing, filter page
 
 **Booking**:
-A User's confirmed reservation of a Time Slot. UI term: رزرو.
+A User's reservation of a Facility for one or more consecutive Time Slots, moving through pending payment, confirmed, completed, cancelled, or expired states. Currently reserves a whole Facility rather than an individual Court. UI term: رزرو.
 _Avoid_: order, ticket
+
+### Assistant
+
+**Assistant**:
+Persu's conversational helper («آرنا»، دستیار هوشمند پرسو) that answers questions, searches Facilities and Availability, and assists with Bookings and payment.
+_Avoid_: bot, agent, support chat
+
+**Conversation**:
+A single chat thread identified by a UUID (`session_id` on the wire) belonging either to an authenticated User or to a guest device (`x-device-id`). Distinct from an auth Session; resetting it deletes the thread and starts a new one.
+_Avoid_: session, chat session, thread

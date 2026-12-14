@@ -15,7 +15,7 @@ const PASSWORD_SUBTITLE = 'کلمه عبور حساب کاربری خود را �
 type TLoginMode = 'otp' | 'password';
 
 /** Login screen header and card — the OTP/password mode switch lives here. */
-export function LoginFlow({ phone }: { phone: NationalPhone }) {
+export function LoginFlow({ phone, redirectTo }: { phone: NationalPhone; redirectTo?: string }) {
     const [mode, setMode] = useState<TLoginMode>('otp');
     const isOtp = mode === 'otp';
 
@@ -28,9 +28,17 @@ export function LoginFlow({ phone }: { phone: NationalPhone }) {
             />
 
             {isOtp ? (
-                <LoginForm phone={phone} onUsePassword={() => setMode('password')} />
+                <LoginForm
+                    phone={phone}
+                    redirectTo={redirectTo}
+                    onUsePassword={() => setMode('password')}
+                />
             ) : (
-                <PasswordLoginForm phone={phone} onUseOtp={() => setMode('otp')} />
+                <PasswordLoginForm
+                    phone={phone}
+                    redirectTo={redirectTo}
+                    onUseOtp={() => setMode('otp')}
+                />
             )}
         </>
     );
