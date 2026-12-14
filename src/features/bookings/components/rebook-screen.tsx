@@ -115,7 +115,15 @@ function RebookForm({ reservation }: { reservation: IReservation }) {
             },
             {
                 onSuccess: (response) => {
-                    router.push(`/bookings/${response.reservation.id}/payment`);
+                    if (!response.paymentUrl) {
+                        router.push(`/bookings/${response.reservation.id}/payment`);
+                        return;
+                    }
+                    if (response.paymentUrl.startsWith('/')) {
+                        router.push(response.paymentUrl);
+                    } else {
+                        window.location.assign(response.paymentUrl);
+                    }
                 },
                 onError: (err) => {
                     setSubmitError(toBookingErrorMessage(err));

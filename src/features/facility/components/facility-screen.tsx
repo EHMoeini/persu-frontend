@@ -188,25 +188,22 @@ export function FacilityScreen({ facilityId }: { facilityId: string }) {
 
         try {
             const res = await createReservationMutation.mutateAsync({
-                input: {
-                    facility: detailQuery.data.id,
-                    date: activeSelection.date,
-                    startTime: activeSelection.startTime,
-                    sessions: activeSelection.sessions,
-                    players: activeSelection.players,
-                },
-                facilityFallback: {
-                    id: detailQuery.data.id,
-                    name: detailQuery.data.name,
-                    type: detailQuery.data.type,
-                    city: detailQuery.data.city,
-                    picture: detailQuery.data.picture ?? detailQuery.data.image_url,
-                    price: detailQuery.data.price,
-                },
-                endTime: activeSelection.endTime,
+                facility: detailQuery.data.id,
+                date: activeSelection.date,
+                startTime: activeSelection.startTime,
+                sessions: activeSelection.sessions,
+                players: activeSelection.players,
             });
             clearBookingDraft(detailQuery.data.id);
-            router.push(`/bookings/${res.reservation.id}/payment`);
+            if (!res.paymentUrl) {
+                router.push(`/bookings/${res.reservation.id}/payment`);
+                return;
+            }
+            if (res.paymentUrl.startsWith('/')) {
+                router.push(res.paymentUrl);
+            } else {
+                window.location.assign(res.paymentUrl);
+            }
         } catch (error) {
             if (isHttpError(error) && error.status === 401) {
                 redirectToLoginWall(activeSelection);
