@@ -26,7 +26,10 @@ export function OtpForm({ phone, redirectTo }: { phone: NationalPhone; redirectT
     });
     const mutationError = verify.error ?? send.error;
     const error = mutationError
-        ? mapAuthError(isHttpError(mutationError) ? mutationError.code : undefined)
+        ? mapAuthError(
+              isHttpError(mutationError) ? mutationError.code : undefined,
+              isHttpError(mutationError) ? mutationError.status : undefined,
+          )
         : null;
 
     return (

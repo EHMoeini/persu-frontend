@@ -1,16 +1,18 @@
-import Link from 'next/link';
+'use client';
 
 import { Card } from '@/components/ui/card';
 import { DesignIcon } from '@/components/ui/design-icon';
+import { snackbarEvents } from '@/utils/snackbar-events.util';
 
 import type { IPlusMembership } from '../profile.models';
 
-/** Persu Plus membership summary; the whole card links to the plan page. */
+/** Persu Plus membership preview card; notifies that the feature is coming soon. */
 export function ProfilePlusCard({ membership }: { membership: IPlusMembership }) {
     return (
-        <Link
-            href="/plus"
-            className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        <button
+            type="button"
+            onClick={() => snackbarEvents.emit('به زودی در دسترس خواهد بود', 'info')}
+            className="block w-full rounded-xl text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
             <Card className="overflow-clip bg-linear-to-l from-primary-fixed/40 via-surface-muted to-surface-card p-4">
                 <div className="flex items-center justify-between gap-3">
@@ -27,7 +29,7 @@ export function ProfilePlusCard({ membership }: { membership: IPlusMembership })
                                 <h2 className="text-sm leading-5 font-bold text-foreground">
                                     {membership.title}
                                 </h2>
-                                <span className="shrink-0 rounded-full bg-secondary-container/20 px-2 py-0.5 text-[10px] leading-[15px] font-bold text-secondary">
+                                <span className="shrink-0 rounded-full bg-surface-high px-2 py-0.5 text-[10px] leading-[15px] font-medium text-foreground-muted">
                                     {membership.statusLabel}
                                 </span>
                             </div>
@@ -43,6 +45,6 @@ export function ProfilePlusCard({ membership }: { membership: IPlusMembership })
                     />
                 </div>
             </Card>
-        </Link>
+        </button>
     );
 }

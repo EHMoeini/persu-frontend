@@ -18,6 +18,6 @@ export const profileUpdateInputSchema: z.ZodType<IProfileUpdate> = z.object({
     avatar: z
         .string()
         .trim()
-        .pipe(z.union([z.literal(''), z.url().max(500)]))
+        .pipe(z.union([z.literal(''), z.url({ protocol: /^https?$/ }).max(500)]))
         .optional(),
 });
