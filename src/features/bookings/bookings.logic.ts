@@ -371,16 +371,20 @@ export function extractNextPageNumber(nextUrl: string | null): number | undefine
 
 export interface IPaymentReturnParams {
     isGatewayReturn: boolean;
+    reservationId: string | null;
     paymentId: string | null;
     status: string | null;
     authority: string | null;
     isFailureStatus: boolean;
 }
 
-/** Parses gateway callback/redirect query params on `/bookings/[id]/payment`. Pure. */
+/** Parses payment result/callback query params on `/payment` and `/bookings/[id]/payment`. Pure. */
 export function parsePaymentReturnParams(
     searchParams: Pick<URLSearchParams, 'get'>,
 ): IPaymentReturnParams {
+    const reservationId =
+        (searchParams.get('reservation_id') ?? searchParams.get('reservationId') ?? '').trim() ||
+        null;
     const paymentId =
         (searchParams.get('payment_id') ?? searchParams.get('paymentId') ?? '').trim() || null;
     const authority =
@@ -390,7 +394,8 @@ export function parsePaymentReturnParams(
         null;
 
     return {
-        isGatewayReturn: Boolean(paymentId || authority || status),
+        isGatewayReturn: Boolean(reservationId || paymentId || authority || status),
+        reservationId,
         paymentId,
         status,
         authority,

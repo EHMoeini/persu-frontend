@@ -9,6 +9,7 @@ import {
     getFacilityAvailability,
     getPayment,
     getReservation,
+    getReservationByPaymentAuthority,
     getReservations,
 } from './bookings.client.endpoint';
 import { extractNextPageNumber } from './bookings.logic';
@@ -73,6 +74,18 @@ export function useFacilityAvailability(facilityId: string, date: string, sessio
         queryKey: QUERY_KEYS.FACILITY_AVAILABILITY(facilityId, date, sessions),
         queryFn: () => getFacilityAvailability(facilityId, date, sessions),
         enabled: Boolean(facilityId && date && sessions >= 1),
+        retry: false,
+    });
+}
+
+/** Pending reservation matching a payment authority (mock gateway landing). */
+export function useReservationByPaymentAuthority(authority: string | null) {
+    const status = useAuthStore((state) => state.status);
+
+    return useQuery({
+        queryKey: [...QUERY_KEYS.RESERVATIONS, 'authority', authority ?? ''],
+        queryFn: () => getReservationByPaymentAuthority(authority ?? ''),
+        enabled: status === 'authenticated' && Boolean(authority),
         retry: false,
     });
 }

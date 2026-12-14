@@ -192,6 +192,7 @@ describe('labels and date helpers', () => {
     test('parses gateway return search params without treating mock=1 as a gateway return', () => {
         expect(parsePaymentReturnParams(new URLSearchParams())).toEqual({
             isGatewayReturn: false,
+            reservationId: null,
             paymentId: null,
             status: null,
             authority: null,
@@ -200,8 +201,22 @@ describe('labels and date helpers', () => {
 
         expect(parsePaymentReturnParams(new URLSearchParams('mock=1'))).toEqual({
             isGatewayReturn: false,
+            reservationId: null,
             paymentId: null,
             status: null,
+            authority: null,
+            isFailureStatus: false,
+        });
+
+        expect(
+            parsePaymentReturnParams(
+                new URLSearchParams('paymentId=pay-1&reservationId=res-1&status=paid'),
+            ),
+        ).toEqual({
+            isGatewayReturn: true,
+            reservationId: 'res-1',
+            paymentId: 'pay-1',
+            status: 'paid',
             authority: null,
             isFailureStatus: false,
         });
@@ -210,6 +225,7 @@ describe('labels and date helpers', () => {
             parsePaymentReturnParams(new URLSearchParams('payment_id=pay-1&status=paid')),
         ).toEqual({
             isGatewayReturn: true,
+            reservationId: null,
             paymentId: 'pay-1',
             status: 'paid',
             authority: null,
@@ -220,6 +236,7 @@ describe('labels and date helpers', () => {
             parsePaymentReturnParams(new URLSearchParams('Authority=A000123&Status=NOK')),
         ).toEqual({
             isGatewayReturn: true,
+            reservationId: null,
             paymentId: null,
             status: 'nok',
             authority: 'A000123',

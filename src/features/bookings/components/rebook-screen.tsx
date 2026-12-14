@@ -115,11 +115,7 @@ function RebookForm({ reservation }: { reservation: IReservation }) {
             },
             {
                 onSuccess: (response) => {
-                    if (response.paymentUrl.startsWith('/')) {
-                        router.push(response.paymentUrl);
-                    } else {
-                        window.location.assign(response.paymentUrl);
-                    }
+                    router.push(`/bookings/${response.reservation.id}/payment`);
                 },
                 onError: (err) => {
                     setSubmitError(toBookingErrorMessage(err));

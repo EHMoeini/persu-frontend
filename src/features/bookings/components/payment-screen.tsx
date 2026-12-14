@@ -1,6 +1,5 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -21,7 +20,6 @@ import {
     formatReservationTrackingCode,
     formatToman,
     mapReservation,
-    parsePaymentReturnParams,
     paymentStatusLabel,
     reservationStatusLabel,
 } from '../bookings.logic';
@@ -40,7 +38,6 @@ import { ResumePaymentButton } from './resume-payment-button';
 type TPaymentFlowState = 'checkout' | 'processing' | 'success' | 'failed';
 
 const PROCESSING_DELAY_MS = 1100;
-const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
 
 const PILL_STATUS_FOR_PAYMENT: Record<TPaymentStatus, TReservationStatus> = {
     initiated: 'pending_payment',
@@ -50,12 +47,9 @@ const PILL_STATUS_FOR_PAYMENT: Record<TPaymentStatus, TReservationStatus> = {
     expired: 'expired',
 };
 
-/** 4-state payment gateway checkout, callback verification, and result view for `/bookings/[id]/payment`. */
+/** 4-state mocked payment gateway & verification view for `/bookings/[id]/payment`. */
 export function PaymentScreen({ id }: { id: string }) {
-    const searchParams = useSearchParams();
     const authStatus = useBookingsAuthGuard();
-    const returnParams = parsePaymentReturnParams(searchParams);
-
     const {
         data: reservationWire,
         isLoading: isLoadingReservation,
@@ -65,7 +59,7 @@ export function PaymentScreen({ id }: { id: string }) {
     } = useReservation(id);
 
     const reservation = reservationWire ? mapReservation(reservationWire) : undefined;
-    const paymentId = returnParams.paymentId || reservation?.paymentId || '';
+    const paymentId = reservation?.paymentId ?? '';
 
     const { data: payment, isLoading: isLoadingPayment } = usePayment(paymentId);
     const { mutate: verify, isPending: isVerifying } = useVerifyPayment(paymentId, id);
@@ -74,40 +68,7 @@ export function PaymentScreen({ id }: { id: string }) {
 
     const [flowOverride, setFlowOverride] = useState<TPaymentFlowState | null>(null);
     const [latestCallback, setLatestCallback] = useState<IPaymentCallbackResponse | null>(null);
-    const [verifyError, setVerifyError] = useState<string | null>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const verifiedPaymentRef = useRef<string | null>(null);
-
-    const showLoading =
-        authStatus !== 'authenticated' ||
-        isLoadingReservation ||
-        (Boolean(paymentId) && isLoadingPayment);
-
-    const activeReservationWire = latestCallback?.reservation ?? reservationWire;
-    const activeReservation = activeReservationWire
-        ? mapReservation(activeReservationWire)
-        : undefined;
-    const activePayment = latestCallback?.payment ?? payment;
-    const isAlreadyPaid =
-        activePayment?.status === 'paid' || activeReservation?.status === 'confirmed';
-    const isClosedUnpaid =
-        activeReservation?.status === 'cancelled' ||
-        activeReservation?.status === 'expired' ||
-        activeReservation?.status === 'completed';
-    const isTerminalPayment =
-        activePayment?.status === 'cancelled' || activePayment?.status === 'expired';
-
-    const shouldAutoVerify =
-        !USE_MOCKS &&
-        !showLoading &&
-        !isReservationError &&
-        Boolean(activeReservationWire) &&
-        returnParams.isGatewayReturn &&
-        !isAlreadyPaid &&
-        !isClosedUnpaid &&
-        !isTerminalPayment &&
-        Boolean(paymentId) &&
-        flowOverride === null;
 
     useEffect(() => {
         return () => {
@@ -115,43 +76,10 @@ export function PaymentScreen({ id }: { id: string }) {
         };
     }, []);
 
-    useEffect(() => {
-        if (!shouldAutoVerify || verifiedPaymentRef.current === paymentId) return;
-        verifiedPaymentRef.current = paymentId;
-
-        verify(paymentId, {
-            onSuccess: (response) => {
-                setLatestCallback(response);
-                setVerifyError(null);
-
-                if (
-                    response.payment.status === 'paid' ||
-                    response.reservation.status === 'confirmed'
-                ) {
-                    setFlowOverride('success');
-                    return;
-                }
-
-                if (
-                    response.payment.status === 'failed' ||
-                    response.payment.status === 'cancelled' ||
-                    response.payment.status === 'expired' ||
-                    returnParams.isFailureStatus
-                ) {
-                    setFlowOverride('failed');
-                    return;
-                }
-
-                setFlowOverride('checkout');
-            },
-            onError: (err) => {
-                const message = toBookingErrorMessage(err);
-                setVerifyError(message);
-                snackbarEvents.emit(message, 'error');
-                setFlowOverride('failed');
-            },
-        });
-    }, [shouldAutoVerify, paymentId, verify, returnParams.isFailureStatus]);
+    const showLoading =
+        authStatus !== 'authenticated' ||
+        isLoadingReservation ||
+        (Boolean(paymentId) && isLoadingPayment);
 
     if (showLoading) {
         return (
@@ -161,7 +89,7 @@ export function PaymentScreen({ id }: { id: string }) {
         );
     }
 
-    if (isReservationError || !activeReservation || !activeReservationWire) {
+    if (isReservationError || !reservation || !reservationWire) {
         return (
             <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-8">
                 <BookingsErrorState
@@ -176,28 +104,28 @@ export function PaymentScreen({ id }: { id: string }) {
         );
     }
 
+    const activeReservationWire = latestCallback?.reservation ?? reservationWire;
+    const activeReservation = mapReservation(activeReservationWire);
+    const activePayment = latestCallback?.payment ?? payment;
+    const isAlreadyPaid =
+        activePayment?.status === 'paid' || activeReservation.status === 'confirmed';
+    const isClosedUnpaid =
+        activeReservation.status === 'cancelled' ||
+        activeReservation.status === 'expired' ||
+        activeReservation.status === 'completed';
+
     const effectiveFlow: TPaymentFlowState =
-        flowOverride ??
-        (isAlreadyPaid
-            ? 'success'
-            : !USE_MOCKS && returnParams.isGatewayReturn && (isClosedUnpaid || isTerminalPayment)
-              ? 'failed'
-              : shouldAutoVerify
-                ? 'processing'
-                : !USE_MOCKS && returnParams.isGatewayReturn && returnParams.isFailureStatus
-                  ? 'failed'
-                  : 'checkout');
+        flowOverride ?? (isAlreadyPaid ? 'success' : 'checkout');
 
     const amount = activePayment?.amount ?? activeReservation.price;
     const transactionRef =
         activePayment?.reference ||
         activePayment?.authority ||
-        returnParams.authority ||
         formatReservationTrackingCode(activeReservation.id);
     const isLiveReservation = !isMockId(id);
 
     const handleSimulatedOutcome = (outcome: 'success' | 'failed') => {
-        if (!USE_MOCKS || effectiveFlow === 'processing' || isSubmittingOutcome) return;
+        if (effectiveFlow === 'processing' || isSubmittingOutcome) return;
 
         setFlowOverride('processing');
 
@@ -224,37 +152,22 @@ export function PaymentScreen({ id }: { id: string }) {
     };
 
     const handleVerifyLive = () => {
-        if (!paymentId || isVerifying) return;
-        setVerifyError(null);
-        setFlowOverride('processing');
-
-        verify(paymentId, {
+        if (!paymentId) return;
+        verify(undefined, {
             onSuccess: (response) => {
                 setLatestCallback(response);
                 snackbarEvents.emit(
                     `وضعیت پرداخت: ${paymentStatusLabel(response.payment.status)}`,
                     response.payment.status === 'paid' ? 'success' : 'info',
                 );
-                if (
-                    response.payment.status === 'paid' ||
-                    response.reservation.status === 'confirmed'
-                ) {
+                if (response.payment.status === 'paid') {
                     setFlowOverride('success');
-                } else if (
-                    response.payment.status === 'failed' ||
-                    response.payment.status === 'cancelled' ||
-                    response.payment.status === 'expired'
-                ) {
+                } else if (response.payment.status === 'failed') {
                     setFlowOverride('failed');
-                } else {
-                    setFlowOverride('checkout');
                 }
             },
             onError: (err) => {
-                const message = toBookingErrorMessage(err);
-                setVerifyError(message);
-                snackbarEvents.emit(message, 'error');
-                setFlowOverride('failed');
+                snackbarEvents.emit(toBookingErrorMessage(err), 'error');
             },
         });
     };
@@ -391,14 +304,6 @@ export function PaymentScreen({ id }: { id: string }) {
     }
 
     if (effectiveFlow === 'failed') {
-        const failedDescription =
-            verifyError ??
-            (activePayment?.status === 'cancelled' || returnParams.status === 'cancelled'
-                ? 'پرداخت توسط شما یا درگاه لغو شد. در صورت تمایل می‌توانید دوباره اقدام کنید.'
-                : activePayment?.status === 'expired' || returnParams.status === 'expired'
-                  ? 'مهلت پرداخت این رزرو به پایان رسیده است.'
-                  : 'پرداخت توسط درگاه تایید نشد. در صورت کسر وجه، مبلغ حداکثر طی ۷۲ ساعت به حساب شما بازگردانده می‌شود.');
-
         return (
             <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-8">
                 <div className="flex w-full flex-col items-center text-center">
@@ -420,7 +325,8 @@ export function PaymentScreen({ id }: { id: string }) {
                         پرداخت ناموفق بود
                     </h2>
                     <p className="mt-2 max-w-xs text-xs leading-6 text-foreground-muted">
-                        {failedDescription}
+                        پرداخت توسط درگاه تایید نشد. در صورت کسر وجه، مبلغ حداکثر طی ۷۲ ساعت به حساب
+                        شما بازگردانده می‌شود.
                     </p>
                 </div>
 
@@ -453,53 +359,20 @@ export function PaymentScreen({ id }: { id: string }) {
                                     aria-hidden
                                     className="size-2 shrink-0 rounded-full bg-error"
                                 />
-                                <span>
-                                    {activePayment
-                                        ? paymentStatusLabel(activePayment.status)
-                                        : 'ناموفق'}
-                                </span>
+                                <span>ناموفق</span>
                             </dd>
                         </div>
                     </dl>
                 </Card>
 
                 <div className="flex w-full flex-col gap-2">
-                    {USE_MOCKS ? (
-                        <Button
-                            type="button"
-                            variant="primary"
-                            onClick={() => setFlowOverride('checkout')}
-                        >
-                            تلاش مجدد برای پرداخت
-                        </Button>
-                    ) : activeReservation.status === 'pending_payment' ? (
-                        <>
-                            <ResumePaymentButton
-                                reservationId={activeReservation.id}
-                                variant="primary"
-                            >
-                                تلاش مجدد برای پرداخت
-                            </ResumePaymentButton>
-                            {paymentId && !isTerminalPayment ? (
-                                <Button
-                                    type="button"
-                                    variant="soft"
-                                    loading={isVerifying}
-                                    onClick={handleVerifyLive}
-                                >
-                                    بررسی مجدد وضعیت پرداخت
-                                </Button>
-                            ) : null}
-                        </>
-                    ) : (
-                        <LinkButton
-                            href={`/bookings/${activeReservation.id}/rebook`}
-                            prefetch={false}
-                            variant="primary"
-                        >
-                            رزرو مجدد
-                        </LinkButton>
-                    )}
+                    <Button
+                        type="button"
+                        variant="primary"
+                        onClick={() => setFlowOverride('checkout')}
+                    >
+                        تلاش مجدد برای پرداخت
+                    </Button>
                     <LinkButton
                         href={`/bookings/${activeReservation.id}`}
                         prefetch={false}
@@ -585,7 +458,7 @@ export function PaymentScreen({ id }: { id: string }) {
                         دارد و امکان پرداخت برای آن فعال نیست.
                     </p>
                 </Card>
-            ) : USE_MOCKS ? (
+            ) : (
                 <Card
                     className="flex flex-col gap-3 border border-outline-soft p-4"
                     radiusClassName="rounded-2xl"
@@ -623,36 +496,13 @@ export function PaymentScreen({ id }: { id: string }) {
                         </button>
                     </div>
                 </Card>
-            ) : (
-                <Card
-                    className="flex flex-col gap-2 border border-outline-soft p-4"
-                    radiusClassName="rounded-2xl"
-                >
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs leading-5 font-bold text-foreground">
-                            درگاه پرداخت امن بانکی
-                        </span>
-                        <MaskedIcon
-                            src="/assets/icons/lock.svg"
-                            className="h-3.5 w-2.5 shrink-0 text-primary"
-                        />
-                    </div>
-                    <p className="text-[11px] leading-5 text-foreground-muted">
-                        با انتخاب دکمه پرداخت به درگاه امن بانکی هدایت می‌شوید و پس از تکمیل تراکنش،
-                        نتیجه پرداخت به صورت خودکار بررسی خواهد شد.
-                    </p>
-                </Card>
             )}
 
             <div className="mt-auto flex flex-col gap-2">
-                {activeReservation.status === 'pending_payment' &&
-                (!USE_MOCKS || isLiveReservation) ? (
+                {isLiveReservation && activeReservation.status === 'pending_payment' ? (
                     <>
-                        <ResumePaymentButton
-                            reservationId={activeReservation.id}
-                            variant={USE_MOCKS ? 'soft' : 'primary'}
-                        >
-                            پرداخت از طریق درگاه بانکی
+                        <ResumePaymentButton reservationId={activeReservation.id} variant="soft">
+                            ورود به درگاه پرداخت آنلاین
                         </ResumePaymentButton>
                         {paymentId ? (
                             <Button
