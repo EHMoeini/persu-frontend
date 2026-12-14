@@ -9,7 +9,7 @@ import { StaticImage } from '@/components/ui/static-image';
 import { isHttpError } from '@/utils/http/http-core';
 
 import { useUserCheck } from '../auth.hook';
-import { mapAuthError } from '../auth.logic';
+import { buildAuthHref, mapAuthError } from '../auth.logic';
 import { parsePhone, type NationalPhone } from '../auth.phone';
 
 import { PhoneField } from './phone-field';
@@ -17,7 +17,13 @@ import { PhoneField } from './phone-field';
 const HINT_TEXT = 'کد تایید یکبار مصرف به این شماره پیامک خواهد شد.';
 
 /** The user-check card — phone entry that routes to login or register. */
-export function UserCheckForm({ initialPhone }: { initialPhone?: NationalPhone }) {
+export function UserCheckForm({
+    initialPhone,
+    redirectTo,
+}: {
+    initialPhone?: NationalPhone;
+    redirectTo?: string;
+}) {
     const router = useRouter();
     const [phone, setPhone] = useState(initialPhone ?? '');
     const userCheck = useUserCheck();
@@ -32,7 +38,12 @@ export function UserCheckForm({ initialPhone }: { initialPhone?: NationalPhone }
 
         try {
             const { exists } = await userCheck.mutateAsync(parsed);
-            router.push(`${exists ? '/login' : '/register'}?phone=${parsed}`);
+            router.push(
+                buildAuthHref(exists ? '/login' : '/register', {
+                    phone: parsed,
+                    redirect: redirectTo,
+                }),
+            );
         } catch {
             // The failure state is rendered from `userCheck.error` below.
         }

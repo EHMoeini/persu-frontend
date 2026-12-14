@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
+import { SnackbarHost } from '@/components/ui/snackbar-host';
 import { AuthSessionBootstrap } from '@/features/auth/components/auth-session-bootstrap';
 
 let browserQueryClient: QueryClient | undefined;
@@ -20,6 +21,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <QueryClientProvider client={getQueryClient()}>
             <AuthSessionBootstrap />
             {children}
+            <SnackbarHost />
         </QueryClientProvider>
     );
 }

@@ -10,22 +10,23 @@ import { TextButton } from '@/components/ui/text-button';
 import { isHttpError } from '@/utils/http/http-core';
 
 import { useLoginWithPassword } from '../auth.hook';
-import { mapAuthError } from '../auth.logic';
+import { buildAuthHref, mapAuthError } from '../auth.logic';
 import { formatPhone, type NationalPhone } from '../auth.phone';
 
 import { PasswordField } from './password-field';
 
 type TPasswordLoginFormProps = {
     phone: NationalPhone;
+    redirectTo?: string;
     /** Switches the card back to OTP verification. */
     onUseOtp: () => void;
 };
 
 /** The password card — Figma "Login/Pass" form fields. */
-export function PasswordLoginForm({ phone, onUseOtp }: TPasswordLoginFormProps) {
+export function PasswordLoginForm({ phone, redirectTo, onUseOtp }: TPasswordLoginFormProps) {
     const passwordId = useId();
     const [password, setPassword] = useState('');
-    const login = useLoginWithPassword();
+    const login = useLoginWithPassword(redirectTo);
     const error = login.error
         ? mapAuthError(isHttpError(login.error) ? login.error.code : undefined)
         : null;
@@ -71,7 +72,10 @@ export function PasswordLoginForm({ phone, onUseOtp }: TPasswordLoginFormProps) 
 
                     <div className="flex justify-end px-1">
                         <Link
-                            href="/forgot-password"
+                            href={buildAuthHref('/forgot-password', {
+                                phone,
+                                redirect: redirectTo,
+                            })}
                             className="text-xs leading-4 font-medium text-primary"
                         >
                             فراموشی کلمه عبور؟

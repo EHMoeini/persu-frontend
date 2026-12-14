@@ -15,4 +15,9 @@ export const profileResponseSchema: z.ZodType<IProfileResponse> = z.object({
 
 export const profileUpdateInputSchema: z.ZodType<IProfileUpdate> = z.object({
     nickName: z.string().trim().max(64).optional(),
+    avatar: z
+        .string()
+        .trim()
+        .pipe(z.union([z.literal(''), z.url().max(500)]))
+        .optional(),
 });

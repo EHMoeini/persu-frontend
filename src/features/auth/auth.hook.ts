@@ -16,22 +16,35 @@ import {
     sendOtp,
     verifyOtp,
 } from './auth.client.endpoint';
+import { buildAuthHref, sanitizeRedirectPath } from './auth.logic';
 import type { IAuthResponse } from './auth.models';
 import type { NationalPhone } from './auth.phone';
 
 const RESEND_SECONDS = 105;
 const OTP_SENT_KEY_PREFIX = 'persu.otp.v1.sent.';
 
-/** Persists the session, caches the user, and replaces the auth route. */
+type TApplySessionInput = IAuthResponse & { redirect?: string | null };
+
+/** Persists the session, caches the user, and completes profile or redirects. */
 export function useApplySession() {
     const router = useRouter();
     const queryClient = useQueryClient();
 
     return useCallback(
-        (session: IAuthResponse) => {
+        (session: TApplySessionInput, redirect?: string | null) => {
             useAuthStore.getState().setSession(session);
             queryClient.setQueryData(QUERY_KEYS.AUTH_SESSION, session.user);
-            router.replace('/');
+            queryClient.setQueryData(QUERY_KEYS.PROFILE, { user: session.user });
+
+            const target = sanitizeRedirectPath(
+                redirect !== undefined ? redirect : session.redirect,
+            );
+            if (!session.user.nickName?.trim()) {
+                router.replace(buildAuthHref('/complete-profile', { redirect: target }));
+                return;
+            }
+
+            router.replace(target ?? '/');
         },
         [queryClient, router],
     );
@@ -42,16 +55,22 @@ export function useUserCheck() {
     return useMutation({ mutationFn: checkUser });
 }
 
-/** Creates an account, stores the returned session, and goes home. */
-export function useRegisterAccount() {
+/** Creates an account, stores the returned session, and redirects. */
+export function useRegisterAccount(redirect?: string | null) {
     const applySession = useApplySession();
-    return useMutation({ mutationFn: registerAccount, onSuccess: applySession });
+    return useMutation({
+        mutationFn: registerAccount,
+        onSuccess: (session) => applySession(session, redirect),
+    });
 }
 
-/** Verifies an OTP, stores the returned session, and goes home. */
-export function useVerifyOtp() {
+/** Verifies an OTP, stores the returned session, and completes profile or redirects. */
+export function useVerifyOtp(redirect?: string | null) {
     const applySession = useApplySession();
-    return useMutation({ mutationFn: verifyOtp, onSuccess: applySession });
+    return useMutation({
+        mutationFn: verifyOtp,
+        onSuccess: (session) => applySession(session, redirect),
+    });
 }
 
 /** (Re)sends the OTP for a phone number. */
@@ -60,9 +79,12 @@ export function useSendOtp() {
 }
 
 /** Authenticates a phone number with its password. */
-export function useLoginWithPassword() {
+export function useLoginWithPassword(redirect?: string | null) {
     const applySession = useApplySession();
-    return useMutation({ mutationFn: loginWithPassword, onSuccess: applySession });
+    return useMutation({
+        mutationFn: loginWithPassword,
+        onSuccess: (session) => applySession(session, redirect),
+    });
 }
 
 /** Revokes the refresh-token family and clears local auth state. */
@@ -89,6 +111,8 @@ export function useLogout() {
 type TOtpFlowOptions = {
     /** Send the code when the flow mounts; guarded against Strict Mode. */
     autoSend?: boolean;
+    /** Safe post-auth redirect target preserved across the OTP flow. */
+    redirect?: string | null;
 };
 
 /** Shared OTP send/verify/countdown logic for login and the OTP screen. */
@@ -96,7 +120,7 @@ export function useOtpFlow(phone: NationalPhone, options: TOtpFlowOptions = {}) 
     const [code, setCode] = useState('');
     const [countdown, setCountdown] = useState(RESEND_SECONDS);
     const autoSentRef = useRef(false);
-    const verify = useVerifyOtp();
+    const verify = useVerifyOtp(options.redirect);
     const send = useSendOtp();
     const sentKey = `${OTP_SENT_KEY_PREFIX}${phone}`;
 

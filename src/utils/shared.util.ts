@@ -129,6 +129,24 @@ export function pickSafeRedirect(
     }
 }
 
+const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+const NUMBER_FORMATTER = new Intl.NumberFormat('en-US');
+
+/** Latin digits to Persian digits, leaving separators untouched. */
+export function toPersianDigits(value: string): string {
+    return value.replace(/[0-9]/g, (digit) => PERSIAN_DIGITS[Number(digit)]);
+}
+
+/** Price in تومان, grouped and shown in Persian digits. */
+export function formatToman(amount: number): string {
+    return toPersianDigits(NUMBER_FORMATTER.format(amount));
+}
+
+/** One-decimal rating in Persian digits, e.g. ۴.۹. */
+export function formatRating(rating: number): string {
+    return toPersianDigits(rating.toFixed(1));
+}
+
 /**
  * Serializes JSON-LD for an inline script without allowing content values to
  * terminate the script element.

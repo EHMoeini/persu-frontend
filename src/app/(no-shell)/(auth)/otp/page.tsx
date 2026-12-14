@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { AuthSectionHeader } from '@/components/auth/auth-section-header';
+import { buildAuthHref, sanitizeRedirectPath } from '@/features/auth/auth.logic';
 import { parsePhone } from '@/features/auth/auth.phone';
 import { OtpForm } from '@/features/auth/components/otp-form';
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 type TOtpPageProps = {
-    searchParams: Promise<{ phone?: string }>;
+    searchParams: Promise<{ phone?: string; redirect?: string }>;
 };
 
 export default function OtpPage({ searchParams }: TOtpPageProps) {
@@ -25,11 +26,12 @@ export default function OtpPage({ searchParams }: TOtpPageProps) {
 }
 
 async function OtpContent({ searchParams }: TOtpPageProps) {
-    const { phone } = await searchParams;
+    const { phone, redirect: rawRedirect } = await searchParams;
     const parsedPhone = phone ? parsePhone(phone) : null;
+    const redirectTarget = sanitizeRedirectPath(rawRedirect);
 
     if (!parsedPhone) {
-        redirect('/user-check');
+        redirect(buildAuthHref('/user-check', { redirect: redirectTarget }));
     }
 
     return (
@@ -40,7 +42,7 @@ async function OtpContent({ searchParams }: TOtpPageProps) {
                 subtitle="کد اعتبارسنجی پیامک شده به شماره زیر را وارد کنید"
             />
 
-            <OtpForm phone={parsedPhone} />
+            <OtpForm phone={parsedPhone} redirectTo={redirectTarget ?? undefined} />
         </>
     );
 }

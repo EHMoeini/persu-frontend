@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { AuthSectionHeader } from '@/components/auth/auth-section-header';
+import { sanitizeRedirectPath } from '@/features/auth/auth.logic';
 import { parsePhone } from '@/features/auth/auth.phone';
 import { UserCheckForm } from '@/features/auth/components/user-check-form';
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 type TUserCheckPageProps = {
-    searchParams: Promise<{ phone?: string }>;
+    searchParams: Promise<{ phone?: string; redirect?: string }>;
 };
 
 export default function UserCheckPage({ searchParams }: TUserCheckPageProps) {
@@ -32,10 +33,16 @@ export default function UserCheckPage({ searchParams }: TUserCheckPageProps) {
     );
 }
 
-/** Reads the optional `phone` search param so the static shell above can prerender. */
+/** Reads `phone` and `redirect` search params so the static shell above can prerender. */
 async function UserCheckContent({ searchParams }: TUserCheckPageProps) {
-    const { phone } = await searchParams;
+    const { phone, redirect: rawRedirect } = await searchParams;
     const initialPhone = phone ? parsePhone(phone) : null;
+    const redirectTarget = sanitizeRedirectPath(rawRedirect);
 
-    return <UserCheckForm initialPhone={initialPhone ?? undefined} />;
+    return (
+        <UserCheckForm
+            initialPhone={initialPhone ?? undefined}
+            redirectTo={redirectTarget ?? undefined}
+        />
+    );
 }
