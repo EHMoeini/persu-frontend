@@ -28,9 +28,11 @@ import {
     reservationCreateInputSchema,
 } from './facility.schema';
 
-/** GET /api/facilities/{facility_id} — public full facility detail with mock catalog support. */
+const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
+
+/** GET /api/facilities/{facility_id} — public full facility detail. */
 export async function getFacilityDetail(id: string): Promise<IFacilityDetailResponse> {
-    if (isMockFacilityId(id)) {
+    if (USE_MOCKS && isMockFacilityId(id)) {
         const mock = getMockFacilityDetail(id);
         if (!mock) {
             throw new HttpError({
@@ -62,7 +64,7 @@ export async function getFacilityAvailability(
 ): Promise<IAvailabilityResponse> {
     const safeSessions = Math.max(1, Math.min(12, Math.floor(sessions || 1)));
 
-    if (isMockFacilityId(id)) {
+    if (USE_MOCKS && isMockFacilityId(id)) {
         return availabilityResponseSchema.parse(getMockAvailability(id, date, safeSessions));
     }
 
@@ -99,7 +101,7 @@ export async function updateMeProfile(nickName: string): Promise<IFacilityProfil
     return facilityProfileResponseSchema.parse(response);
 }
 
-/** POST /api/reservations — creates a pending reservation with mock fallback when unseeded. */
+/** POST /api/reservations — creates a pending reservation (with mock fallback only when mocks enabled). */
 export async function createFacilityReservation(
     input: IReservationCreateInput,
     facilityFallback: IMockReservationCreateInput['facility'],
@@ -107,7 +109,7 @@ export async function createFacilityReservation(
 ): Promise<ICreatedReservationResponse> {
     const payload = reservationCreateInputSchema.parse(input);
 
-    if (isMockFacilityId(payload.facility)) {
+    if (USE_MOCKS && isMockFacilityId(payload.facility)) {
         return createdReservationResponseSchema.parse(
             createMockReservation({
                 facility: facilityFallback,
@@ -130,7 +132,7 @@ export async function createFacilityReservation(
 
         return createdReservationResponseSchema.parse(response);
     } catch (error) {
-        if (!isHttpError(error) || error.status === 404 || error.status >= 500) {
+        if (USE_MOCKS && (!isHttpError(error) || error.status === 404 || error.status >= 500)) {
             return createdReservationResponseSchema.parse(
                 createMockReservation({
                     facility: facilityFallback,

@@ -7,19 +7,31 @@ import { searchMockFacilities } from '@/utils/mock-catalog.util';
 import type { ILandingFacilityListResponse } from './landing.models';
 import { landingFacilityListSchema } from './landing.schema';
 
-/** GET /api/facilities?page_size=6 — public list for the landing carousel with mock fallback. */
+const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
+
+/** GET /api/facilities?ordering=-rating&page_size=6 — public list for the landing carousel. */
 export async function getPopularFacilities(): Promise<ILandingFacilityListResponse> {
-    try {
-        const response = await httpClient.get<unknown>(
-            `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.FACILITIES_SEARCH}?page_size=6`,
-            undefined,
-            { skipErrorRedirect: true },
-        );
-        const parsed = landingFacilityListSchema.parse(response);
-        if (parsed.results.length > 0) return parsed;
-    } catch {
-        // Fall through to mock catalog when live API is unavailable or empty.
+    if (USE_MOCKS) {
+        try {
+            const response = await httpClient.get<unknown>(
+                `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.FACILITIES_SEARCH}?ordering=-rating&page_size=6`,
+                undefined,
+                { skipErrorRedirect: true },
+            );
+            const parsed = landingFacilityListSchema.parse(response);
+            if (parsed.results.length > 0) return parsed;
+        } catch {
+            // Fall through to mock catalog when mocks are explicitly enabled.
+        }
+
+        return landingFacilityListSchema.parse(searchMockFacilities('', { page: 1, pageSize: 6 }));
     }
 
-    return landingFacilityListSchema.parse(searchMockFacilities('', { page: 1, pageSize: 6 }));
+    const response = await httpClient.get<unknown>(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.FACILITIES_SEARCH}?ordering=-rating&page_size=6`,
+        undefined,
+        { skipErrorRedirect: true },
+    );
+
+    return landingFacilityListSchema.parse(response);
 }

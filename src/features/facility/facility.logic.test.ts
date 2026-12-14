@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
+import { HttpError } from '@/utils/http/http-core';
+
 import {
     buildWeekDays,
     clampPlayers,
@@ -8,10 +10,12 @@ import {
     formatWeekRangeLabel,
     mapFacilityDetail,
     parseBookingDraft,
+    toFacilityBookingErrorMessage,
     toJalaliDateParam,
     toSelectedSlot,
 } from './facility.logic';
 import type { IAvailabilityResponse, IFacilityDetailResponse } from './facility.models';
+import { availabilityResponseSchema, facilityDetailResponseSchema } from './facility.schema';
 
 describe('facility Jalali calendar helpers', () => {
     const baseDate = new Date('2026-12-13T12:00:00Z'); // 1405-09-22 in Asia/Tehran
@@ -62,6 +66,7 @@ describe('mapFacilityDetail', () => {
             price: 480_000,
             picture: 'https://cdn.example.com/a.jpg',
             image_url: 'https://cdn.example.com/a.jpg',
+            images: ['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg', '  '],
             rating: 4.8,
             rating_count: 14,
             availability: true,
@@ -78,8 +83,11 @@ describe('mapFacilityDetail', () => {
 
         const view = mapFacilityDetail(raw);
 
-        expect(view.gallery).toHaveLength(1);
-        expect(view.gallery[0].src).toBe('https://cdn.example.com/a.jpg');
+        expect(view.gallery).toHaveLength(2);
+        expect(view.gallery.map((img) => img.src)).toEqual([
+            'https://cdn.example.com/a.jpg',
+            'https://cdn.example.com/b.jpg',
+        ]);
         expect(view.mapHref).toBe('https://maps.google.com/?q=35.81,51.47');
         expect(view.address).toBe('تهران، نیاوران');
         expect(view.specs.map((spec) => spec.id)).toEqual(['hours', 'sports', 'gender', 'phone']);
@@ -245,5 +253,66 @@ describe('booking draft helpers', () => {
         ).toBeNull();
 
         expect(parseBookingDraft('not-json', 'mock-padel-niavaran')).toBeNull();
+    });
+});
+
+describe('live schema alignment and booking errors', () => {
+    it('parses availability without openingHours and detail with images/sports/amenities arrays', () => {
+        const availability = availabilityResponseSchema.parse({
+            facility: {
+                id: 'a883287d-892e-594e-b4a3-ed0c401a6f35',
+                name: 'چمن مصنوعی گلریزان',
+                type: 'چمن مصنوعی',
+                city: 'تهران',
+                price: 500_000,
+                availability: true,
+            },
+            date: '1405-09-23',
+            gregorianDate: '2026-12-14',
+            timezone: 'Asia/Tehran',
+            sessions: 1,
+            durationMinutes: 60,
+            pricePerSession: 500_000,
+            totalPrice: 500_000,
+            slots: [],
+        });
+
+        expect(availability.facility.openingHours).toBeUndefined();
+
+        const detail = facilityDetailResponseSchema.parse({
+            id: 'a883287d-892e-594e-b4a3-ed0c401a6f35',
+            name: 'چمن مصنوعی گلریزان',
+            price: 500_000,
+            price_irr: null,
+            rating: 5,
+            sports: ['چمن مصنوعی'],
+            amenities: ['پارکینگ'],
+            images: ['https://cdn.example.com/1.jpg', 'https://cdn.example.com/2.jpg'],
+        });
+
+        expect(detail.images).toHaveLength(2);
+    });
+
+    it('maps 502 payment_gateway_unavailable and other booking errors', () => {
+        const gatewayError = new HttpError({
+            method: 'POST',
+            path: 'api/reservations',
+            url: 'https://api.persu.fpna.ir/api/reservations',
+            status: 502,
+            statusText: 'Bad Gateway',
+            code: 'payment_gateway_unavailable',
+        });
+
+        expect(toFacilityBookingErrorMessage(gatewayError)).toContain('درگاه پرداخت');
+
+        const statusOnly502 = new HttpError({
+            method: 'POST',
+            path: 'api/reservations',
+            url: 'https://api.persu.fpna.ir/api/reservations',
+            status: 502,
+            statusText: 'Bad Gateway',
+        });
+
+        expect(toFacilityBookingErrorMessage(statusOnly502)).toContain('درگاه پرداخت');
     });
 });

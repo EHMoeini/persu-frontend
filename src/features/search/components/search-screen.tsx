@@ -2,6 +2,8 @@
 
 import { Fragment } from 'react';
 
+import { Button } from '@/components/ui/button';
+
 import { useSearchScreen } from '../search.hook';
 
 import { FacilityCard } from './facility-card';
@@ -28,6 +30,10 @@ export function SearchScreen() {
         resultCount,
         isPending,
         isError,
+        isLoadMoreError,
+        isFetchingNextPage,
+        hasMore,
+        loadMore,
         retry,
         hasAdvancedFilters,
         isFilterSheetOpen,
@@ -69,17 +75,38 @@ export function SearchScreen() {
                 )}
 
                 <div className="flex flex-col gap-3 px-4 pt-1 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-                    {isPending ? null : isError ? (
+                    {isPending ? null : isError && results.length === 0 ? (
                         <SearchErrorState onRetry={retry} />
                     ) : results.length === 0 ? (
                         <SearchEmptyState onReset={resetFilters} />
                     ) : (
-                        results.map((facility, index) => (
-                            <Fragment key={facility.id}>
-                                <FacilityCard facility={facility} />
-                                {index === mapBannerIndex ? <SearchMapBanner /> : null}
-                            </Fragment>
-                        ))
+                        <>
+                            {results.map((facility, index) => (
+                                <Fragment key={facility.id}>
+                                    <FacilityCard facility={facility} />
+                                    {index === mapBannerIndex ? <SearchMapBanner /> : null}
+                                </Fragment>
+                            ))}
+
+                            {isLoadMoreError ? (
+                                <Button
+                                    variant="soft"
+                                    onClick={loadMore}
+                                    className="mt-1 min-h-11 w-full rounded-xl py-3"
+                                >
+                                    تلاش دوباره برای دریافت موارد بیشتر
+                                </Button>
+                            ) : hasMore ? (
+                                <Button
+                                    variant="soft"
+                                    loading={isFetchingNextPage}
+                                    onClick={loadMore}
+                                    className="mt-1 min-h-11 w-full rounded-xl py-3"
+                                >
+                                    {isFetchingNextPage ? 'در حال دریافت...' : 'نمایش موارد بیشتر'}
+                                </Button>
+                            ) : null}
+                        </>
                     )}
                 </div>
             </main>
