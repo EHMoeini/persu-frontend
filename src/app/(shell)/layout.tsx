@@ -2,6 +2,7 @@ import { BottomNav, StaticBottomNav } from '@/components/bottom-nav/bottom-nav';
 import Footer from '@/components/footer/footer';
 import { FooterDivider } from '@/components/footer/footer-divider';
 import { Header, StaticHeader } from '@/components/header/header';
+import { ChatLauncher } from '@/features/chat/components/chat-launcher';
 import { Suspense, type ReactNode } from 'react';
 
 export default function ShellLayout({ children }: { children: ReactNode }) {
@@ -25,6 +26,9 @@ export default function ShellLayout({ children }: { children: ReactNode }) {
              */}
             <Suspense fallback={<StaticBottomNav />}>
                 <BottomNav />
+            </Suspense>
+            <Suspense fallback={null}>
+                <ChatLauncher />
             </Suspense>
         </>
     );

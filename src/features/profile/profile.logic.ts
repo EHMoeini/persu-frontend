@@ -32,8 +32,8 @@ export const PROFILE_MENU_ITEMS: readonly IProfileMenuItem[] = [
     },
     {
         id: 'support-center',
-        label: 'مرکز پشتیبانی',
-        href: '/support',
+        label: 'دستیار هوشمند و پشتیبانی',
+        href: '/chat',
         icon: '/assets/icons/landing/support-headset.svg',
         iconClassName: 'h-[15px] w-[16.667px]',
     },

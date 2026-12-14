@@ -103,14 +103,14 @@ export function ContactCard() {
             </div>
 
             <LinkButton
-                href="mailto:support@persu.ir"
+                href="/chat"
                 variant="soft"
                 className="mt-4"
                 leadingIcon={
                     <DesignIcon src="/assets/icons/landing/send.svg" className="size-[15px]" />
                 }
             >
-                ارسال پیام به پشتیبانی
+                گفت‌وگو با دستیار هوشمند پرسو
             </LinkButton>
         </Card>
     );

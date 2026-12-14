@@ -103,3 +103,13 @@ _Avoid_: venue search, listing, filter page
 **Booking**:
 A User's reservation of a Facility for one or more consecutive Time Slots, moving through pending payment, confirmed, completed, cancelled, or expired states. Currently reserves a whole Facility rather than an individual Court. UI term: رزرو.
 _Avoid_: order, ticket
+
+### Assistant
+
+**Assistant**:
+Persu's conversational helper («آرنا»، دستیار هوشمند پرسو) that answers questions, searches Facilities and Availability, and assists with Bookings and payment.
+_Avoid_: bot, agent, support chat
+
+**Conversation**:
+A single chat thread identified by a UUID (`session_id` on the wire) belonging either to an authenticated User or to a guest device (`x-device-id`). Distinct from an auth Session; resetting it deletes the thread and starts a new one.
+_Avoid_: session, chat session, thread

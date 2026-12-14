@@ -22,7 +22,7 @@ Next.js 16 (App Router) + React 19 + Tailwind v4 + Bun. All code in `src/`. Lint
 ### Route inventory (actual pages)
 
 - `(shell)`: `/` (landing), `/facilities/[id]`, `/profile`.
-- `(no-shell)`: `/search` (note: search is **not** a shell page), `(auth)/user-check|login|register|otp|forgot-password`, `errors/401`, `errors/404`, `errors/500`, `errors/502`, `errors/offline`.
+- `(no-shell)`: `/search` (note: search is **not** a shell page), `/chat` (Arena AI assistant), `(auth)/user-check|login|register|otp|forgot-password`, `errors/401`, `errors/404`, `errors/500`, `errors/502`, `errors/offline`.
 - Root `not-found.tsx` + `components/not-found/`, root `error.tsx`, `global-error.tsx`. Error routes under `(no-shell)/errors/*` are targets of `http-client` redirects (`/errors/404`, `/errors/offline`, `/errors/401`, …) and are reachable directly.
 
 ### `src/proxy.ts` (Next 16 proxy; cross-cutting request concerns only)
@@ -45,7 +45,7 @@ Next.js 16 (App Router) + React 19 + Tailwind v4 + Bun. All code in `src/`. Lint
     - `*.schema.ts` — validation. `*.models.ts` — types.
 - Tabbed entity: `components/<entity>-<tab>/` + `hooks/<entity>-<tab>.hook`.
 - Violation = reject: `.logic` importing I/O, `.endpoint` containing mapping.
-- **Feature inventory (actual):** `auth`, `landing`, `search`, `profile`, `facility`. `src/features/` contains only these; no cross-feature imports.
+- **Feature inventory (actual):** `auth`, `landing`, `search`, `profile`, `facility`, `bookings`, `chat`. `src/features/` contains only these; no cross-feature imports.
 - **Suffixes seen in practice beyond the hard rule:** `auth` uses `*.phone.ts` (pure phone-number normalization), `auth.copy.ts` (Persian copy strings), `*.schema.ts`; `landing` ships a CSS module (`landing.module.css`) + `low-poly-scene` three.js + `SportShowcase*.tsx`. CSS modules are allowed alongside Tailwind; non-module CSS routes through Turbopack's built-in transform (`next.config.ts`).
 
 ## 3. Shared layers
@@ -70,7 +70,7 @@ Next.js 16 (App Router) + React 19 + Tailwind v4 + Bun. All code in `src/`. Lint
     };
     ```
 - **Query keys** live in `src/constants/query-keys.constant.ts` as `QUERY_KEYS`. Every key is a readonly array (TanStack Query v5); parameterized resources use a function returning an array. One entry per cached resource.
-- **Current `EXTERNAL_ENDPOINTS`:** `auth/check`, `auth/register`, `auth/login`, `auth/logout`, `auth/otp/send`, `auth/otp/verify`, `auth/refresh`, `auth/session`, `api/me`, `api/facilities`. `api/facilities` supports `?q=` text search. Current `QUERY_KEYS`: `AUTH_SESSION`, `PROFILE`, `FACILITY_SEARCH(query)`.
+- **Current `EXTERNAL_ENDPOINTS`:** `auth/check`, `auth/register`, `auth/login`, `auth/logout`, `auth/otp/send`, `auth/otp/verify`, `auth/refresh`, `auth/session`, `api/me`, `api/facilities`, `api/chat`, `api/chat/sessions/{session_id}`. `api/facilities` supports `?q=` text search. Current `QUERY_KEYS`: `AUTH_SESSION`, `PROFILE`, `FACILITY_SEARCH(query)`, `CHAT_MESSAGE`, `CHAT_SESSION`.
 - **Client I/O** lives in `src/features/<domain>/<domain>.client.endpoint.ts`. Read `process.env.NEXT_PUBLIC_API_BASE_URL` and use it **verbatim** — no trimming, no `.replace(/\/+$/, '')`, no `new URL()` normalization, no "just in case" slash handling. Compose the absolute URL as `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.X}`, call `httpClient`, and return the wire model. No mapping, no React.
 - **DRY is deliberately ignored for that composition.** Both sides are already in the shape the concatenation needs: the configured base URL ends with `/` (it is the origin plus the joining slash) and every `EXTERNAL_ENDPOINTS` path starts without one. Do not extract a shared base-URL constant or normalizing helper to deduplicate the concatenation across feature files, and do not wrap the env read in a helper that quietly rewrites it. Each `.client.endpoint.ts` does the concatenation itself, visibly. A malformed base URL (missing trailing slash, extra path, wrong scheme) is fixed in the env file, not compensated for in code. This holds in every client endpoint file — no exceptions. (`http-server.ts` and `auth-refresh.ts` read the same env var, but hand it to `createHttp`, where `http-core.ts`'s `joinUrl` normalizes the seam. That tolerance belongs to the shared factory — not to endpoint files.)
 - **Violation = reject**: an `EXTERNAL_ENDPOINTS` value beginning with `/`, or any base-URL normalization/rebuilding inside a client endpoint.

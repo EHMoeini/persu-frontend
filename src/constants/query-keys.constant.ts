@@ -13,4 +13,6 @@ export const QUERY_KEYS = {
     RESERVATIONS: ['RESERVATIONS'] as const,
     RESERVATION_DETAIL: (id: string) => ['RESERVATION_DETAIL', id] as const,
     PAYMENT_DETAIL: (id: string) => ['PAYMENT_DETAIL', id] as const,
+    CHAT_MESSAGE: ['CHAT_MESSAGE'] as const,
+    CHAT_SESSION: ['CHAT_SESSION'] as const,
 } as const;
