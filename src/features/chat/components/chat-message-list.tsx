@@ -28,7 +28,6 @@ type TChatMessageListProps = {
     messages: IChatMessage[];
     error: IChatErrorState | null;
     isSending: boolean;
-    isResetting: boolean;
     isAuthLoading: boolean;
     onSend: (text: string) => void;
     onRetry: () => void;
@@ -123,14 +122,13 @@ export function ChatMessageList({
     messages,
     error,
     isSending,
-    isResetting,
     isAuthLoading,
     onSend,
     onRetry,
     onReset,
 }: TChatMessageListProps) {
     const bottomRef = useRef<HTMLDivElement>(null);
-    const chipsDisabled = isSending || isResetting || isAuthLoading;
+    const chipsDisabled = isSending || isAuthLoading;
 
     useEffect(() => {
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -261,7 +259,7 @@ export function ChatMessageList({
                     {error.action === 'retry' ? (
                         <button
                             type="button"
-                            disabled={isSending || isResetting}
+                            disabled={isSending}
                             onClick={onRetry}
                             className={ERROR_ACTION_CLASS_NAME}
                         >
@@ -274,7 +272,7 @@ export function ChatMessageList({
                     ) : error.action === 'reset_session' ? (
                         <button
                             type="button"
-                            disabled={isResetting}
+                            disabled={isSending}
                             onClick={onReset}
                             className={ERROR_ACTION_CLASS_NAME}
                         >

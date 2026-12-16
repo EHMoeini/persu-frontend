@@ -54,3 +54,34 @@ export interface IChatErrorState {
     message: string;
     action: TChatErrorAction;
 }
+
+export interface IChatSessionSummary {
+    session_id: string;
+    title: string;
+    updated_at: string;
+    message_count: number;
+    preview: string;
+}
+
+export interface IChatSessionsResponse {
+    status: 'success';
+    sessions: IChatSessionSummary[];
+}
+
+export interface IChatServerMessage {
+    role: TChatRole;
+    content: string;
+}
+
+export interface IChatSessionDetailData {
+    title: string;
+    updated_at: string;
+    messages: IChatServerMessage[];
+    facilities?: unknown[];
+}
+
+export interface IChatSessionDetailResponse {
+    status: 'success';
+    session_id: string;
+    data: IChatSessionDetailData;
+}
