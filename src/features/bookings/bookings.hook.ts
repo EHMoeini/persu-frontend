@@ -11,9 +11,10 @@ import {
     cancelReservation,
     createReservation,
     initiatePayment,
+    submitMockPaymentOutcome,
     verifyPayment,
 } from './bookings.client.endpoint';
-import type { IReservationCreateInput } from './bookings.models';
+import type { IPayment, IReservationCreateInput, IReservationWire } from './bookings.models';
 
 /** Redirects unauthenticated visitors to `/user-check`, preserving the current return URL. */
 export function useBookingsAuthGuard(): TAuthStatus {
@@ -87,6 +88,39 @@ export function useVerifyPayment(paymentId: string, reservationId: string) {
             queryClient.setQueryData(QUERY_KEYS.PAYMENT_DETAIL(targetPaymentId), data.payment);
             queryClient.setQueryData(
                 QUERY_KEYS.RESERVATION_DETAIL(reservationId),
+                data.reservation,
+            );
+            await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RESERVATIONS });
+
+            return data;
+        },
+    });
+}
+
+export type TSubmitMockPaymentVariables =
+    | 'success'
+    | 'failed'
+    | {
+          outcome: 'success' | 'failed';
+          reservation?: IReservationWire;
+          payment?: IPayment | null;
+      };
+
+/** Submits a simulated gateway payment outcome and reconciles reservation + payment caches. */
+export function useSubmitMockPaymentOutcome(id: string) {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationKey: [...QUERY_KEYS.RESERVATION_DETAIL(id), 'mock-payment'],
+        mutationFn: async (variables: TSubmitMockPaymentVariables) => {
+            const payload = typeof variables === 'string' ? { outcome: variables } : variables;
+            const data = await submitMockPaymentOutcome(id, payload.outcome, {
+                reservation: payload.reservation,
+                payment: payload.payment,
+            });
+            queryClient.setQueryData(QUERY_KEYS.PAYMENT_DETAIL(data.payment.id), data.payment);
+            queryClient.setQueryData(
+                QUERY_KEYS.RESERVATION_DETAIL(data.reservation.id),
                 data.reservation,
             );
             await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RESERVATIONS });

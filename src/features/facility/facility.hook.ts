@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { QUERY_KEYS } from '@/constants/query-keys.constant';
+import type { IMockReservationCreateInput } from '@/utils/mock-reservations.util';
 
 import { createFacilityReservation, updateMeProfile } from './facility.client.endpoint';
 import type { IReservationCreateInput } from './facility.models';
@@ -22,14 +23,22 @@ export function useUpdateMeProfile() {
     });
 }
 
-/** POST /api/reservations and invalidate booking/availability caches. */
+/** POST /api/reservations (with mock fallback) and invalidate booking/availability caches. */
 export function useCreateFacilityReservation() {
     const queryClient = useQueryClient();
 
     return useMutation({
         mutationKey: QUERY_KEYS.RESERVATIONS,
-        mutationFn: async (input: IReservationCreateInput) => {
-            const result = await createFacilityReservation(input);
+        mutationFn: async ({
+            input,
+            facilityFallback,
+            endTime,
+        }: {
+            input: IReservationCreateInput;
+            facilityFallback: IMockReservationCreateInput['facility'];
+            endTime?: string;
+        }) => {
+            const result = await createFacilityReservation(input, facilityFallback, endTime);
             void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.RESERVATIONS });
             void queryClient.invalidateQueries({
                 queryKey: QUERY_KEYS.FACILITY_AVAILABILITY(
