@@ -1,36 +1,12 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 
 import { QUERY_KEYS } from '@/constants/query-keys.constant';
 import type { IMockReservationCreateInput } from '@/utils/mock-reservations.util';
 
 import { createFacilityReservation, updateMeProfile } from './facility.client.endpoint';
 import type { IReservationCreateInput } from './facility.models';
-
-/**
- * Tracks whether the shell Footer is on screen. The sticky booking bar steps
- * aside for it so the footer links stay reachable.
- */
-export function useFooterInView() {
-    const [footerInView, setFooterInView] = useState(false);
-
-    useEffect(() => {
-        const footer = document.querySelector('footer');
-        if (!footer) return;
-
-        const observer = new IntersectionObserver(
-            ([entry]) => setFooterInView(entry.isIntersecting),
-            { threshold: 0 },
-        );
-
-        observer.observe(footer);
-        return () => observer.disconnect();
-    }, []);
-
-    return footerInView;
-}
 
 /** PATCH /api/me and reconcile `PROFILE` + `AUTH_SESSION` caches. */
 export function useUpdateMeProfile() {

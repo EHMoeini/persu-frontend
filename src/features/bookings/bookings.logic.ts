@@ -337,6 +337,10 @@ const BOOKING_ERROR_MESSAGES: Record<string, string> = {
     reservation_not_cancellable: 'این رزرو دیگر قابل لغو نیست.',
     payment_not_payable: 'این پرداخت دیگر قابل انجام نیست.',
     payment_expired: 'مهلت پرداخت این رزرو به پایان رسیده است.',
+    payment_gateway_unavailable:
+        'درگاه پرداخت بانکی در حال حاضر در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.',
+    payment_verification_unavailable:
+        'امکان استعلام و تایید پرداخت از درگاه وجود ندارد. لطفاً کمی بعد دوباره بررسی کنید.',
     forbidden: 'دسترسی به این رزرو مجاز نیست.',
 };
 
@@ -347,5 +351,58 @@ export function getBookingErrorMessage(code?: string, status?: number): string {
     }
     if (status === 404) return 'رزرو مورد نظر پیدا نشد.';
     if (status === 409) return 'امکان انجام این عملیات در وضعیت فعلی وجود ندارد.';
+    if (status === 502) {
+        return 'درگاه پرداخت در حال حاضر در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.';
+    }
     return 'خطا در برقراری ارتباط با سرور. لطفاً دوباره تلاش کنید.';
+}
+
+/** Extracts the `page` query parameter from a DRF `next` pagination URL. Pure. */
+export function extractNextPageNumber(nextUrl: string | null): number | undefined {
+    if (!nextUrl) return undefined;
+    try {
+        const parsed = new URL(nextUrl, 'https://placeholder.local');
+        const page = Number(parsed.searchParams.get('page'));
+        return Number.isInteger(page) && page > 0 ? page : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+export interface IPaymentReturnParams {
+    isGatewayReturn: boolean;
+    reservationId: string | null;
+    paymentId: string | null;
+    status: string | null;
+    authority: string | null;
+    isFailureStatus: boolean;
+}
+
+/** Parses payment result/callback query params on `/payment` and `/bookings/[id]/payment`. Pure. */
+export function parsePaymentReturnParams(
+    searchParams: Pick<URLSearchParams, 'get'>,
+): IPaymentReturnParams {
+    const reservationId =
+        (searchParams.get('reservation_id') ?? searchParams.get('reservationId') ?? '').trim() ||
+        null;
+    const paymentId =
+        (searchParams.get('payment_id') ?? searchParams.get('paymentId') ?? '').trim() || null;
+    const authority =
+        (searchParams.get('Authority') ?? searchParams.get('authority') ?? '').trim() || null;
+    const status =
+        (searchParams.get('status') ?? searchParams.get('Status') ?? '').trim().toLowerCase() ||
+        null;
+
+    return {
+        isGatewayReturn: Boolean(reservationId || paymentId || authority || status),
+        reservationId,
+        paymentId,
+        status,
+        authority,
+        isFailureStatus:
+            status === 'failed' ||
+            status === 'cancelled' ||
+            status === 'expired' ||
+            status === 'nok',
+    };
 }

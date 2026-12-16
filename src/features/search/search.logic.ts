@@ -1,11 +1,14 @@
 import type {
     IFacility,
+    ISearchFacilitiesOptions,
     ISearchParams,
     ISearchState,
     TFacilitySort,
     TFilterDraft,
     TSportFilter,
 } from './search.models';
+
+export const SEARCH_PAGE_SIZE = 20;
 
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const NUMBER_FORMATTER = new Intl.NumberFormat('en-US');
@@ -259,6 +262,44 @@ export function serializeSearchParams(
 
     if (filters.freeSlotsOnly) params.set('slots', '1');
     else params.delete('slots');
+
+    return params;
+}
+
+/** Maps UI sort selection and query presence into the backend `ordering` parameter. */
+export function resolveSearchOrdering(sort: TFacilitySort, query: string): string {
+    if (sort === 'price') return 'price';
+    return query.trim() ? 'relevance' : '-rating';
+}
+
+/** Builds server-side query parameters for `GET /api/facilities`. Pure. */
+export function buildFacilitySearchQueryParams(
+    query: string,
+    options: ISearchFacilitiesOptions = {},
+): URLSearchParams {
+    const trimmedQuery = query.trim();
+    const params = new URLSearchParams();
+
+    if (trimmedQuery) params.set('q', trimmedQuery);
+    if (options.city?.trim()) params.set('city', options.city.trim());
+    if (options.type?.trim()) params.set('type', options.type.trim());
+    if (options.category?.trim()) params.set('category', options.category.trim());
+    if (options.sport && options.sport !== 'all') params.set('sport', options.sport);
+    if (options.minRating !== undefined && options.minRating !== null) {
+        params.set('min_rating', String(options.minRating));
+    }
+    if (options.maxPrice !== undefined && options.maxPrice !== null) {
+        params.set('max_price', String(options.maxPrice));
+    }
+    if (options.freeSlotsOnly) params.set('available', 'true');
+
+    const ordering =
+        options.ordering ??
+        (options.sort ? resolveSearchOrdering(options.sort, trimmedQuery) : undefined);
+    if (ordering) params.set('ordering', ordering);
+
+    if (options.page !== undefined) params.set('page', String(options.page));
+    if (options.pageSize !== undefined) params.set('page_size', String(options.pageSize));
 
     return params;
 }

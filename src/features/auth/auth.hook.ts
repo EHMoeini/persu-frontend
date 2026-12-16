@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { QUERY_KEYS } from '@/constants/query-keys.constant';
 import { useAuthStore } from '@/stores/auth.store';
+import { isHttpError } from '@/utils/http/http-core';
 import { safeSessionStorage } from '@/utils/safe-storage.util';
 
 import {
@@ -149,8 +150,11 @@ export function useOtpFlow(phone: NationalPhone, options: TOtpFlowOptions = {}) 
                         safeSessionStorage.setItem(sentKey, String(Date.now()));
                         setCountdown(RESEND_SECONDS);
                     },
-                    onError: () => {
+                    onError: (error) => {
                         safeSessionStorage.removeItem(sentKey);
+                        if (!isHttpError(error) || error.code !== 'rate_limited') {
+                            setCountdown(0);
+                        }
                     },
                 },
             );

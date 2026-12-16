@@ -1,8 +1,13 @@
-import { DesignIcon } from '@/components/ui/design-icon';
-import { LinkButton } from '@/components/ui/link-button';
-import { MaskedIcon } from '@/components/ui/masked-icon';
+'use client';
 
-/** Interstitial shortcut from the facility list to the map experience. */
+import {
+    BUTTON_BASE_CLASS_NAME,
+    BUTTON_VARIANT_SIZE_CLASS_NAMES,
+} from '@/components/ui/button-styles';
+import { DesignIcon } from '@/components/ui/design-icon';
+import { snackbarEvents } from '@/utils/snackbar-events.util';
+
+/** Interstitial banner for the upcoming map discovery view (non-404 coming-soon state). */
 export function SearchMapBanner() {
     return (
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-linear-to-l from-primary-fixed to-surface-high p-3.5">
@@ -21,21 +26,15 @@ export function SearchMapBanner() {
                 </div>
             </div>
 
-            <LinkButton
-                href="/search/map"
-                prefetch={false}
-                variant="surface"
-                size="card"
-                className="shrink-0"
-                trailingIcon={
-                    <MaskedIcon
-                        src="/assets/icons/landing/chevron-down.svg"
-                        className="h-[4.317px] w-[7px] rotate-90 text-primary"
-                    />
+            <button
+                type="button"
+                onClick={() =>
+                    snackbarEvents.emit('جستجوی زنده روی نقشه به‌زودی فعال می‌شود.', 'info')
                 }
+                className={`${BUTTON_BASE_CLASS_NAME} ${BUTTON_VARIANT_SIZE_CLASS_NAMES.surface.card} shrink-0`}
             >
-                نمایش
-            </LinkButton>
+                به زودی
+            </button>
         </div>
     );
 }

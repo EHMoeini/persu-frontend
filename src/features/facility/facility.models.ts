@@ -21,8 +21,9 @@ export interface IFacilityDetailResponse {
     price_display?: string;
     rating_count?: number;
     opening_hours?: string;
-    sports?: unknown;
-    amenities?: unknown;
+    sports?: string[] | string | Record<string, unknown>;
+    amenities?: (string | Record<string, unknown>)[] | Record<string, unknown>;
+    images?: string[];
     gender?: string;
     image_url?: string;
     source_name?: string;
@@ -35,7 +36,7 @@ export interface IAvailabilityFacility {
     name: string;
     type?: string;
     city?: string;
-    openingHours: string;
+    openingHours?: string;
     price: number;
     availability?: boolean;
 }

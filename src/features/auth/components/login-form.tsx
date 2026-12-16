@@ -31,7 +31,10 @@ export function LoginForm({ phone, redirectTo, onUsePassword }: TLoginFormProps)
     });
     const mutationError = verify.error ?? send.error;
     const error = mutationError
-        ? mapAuthError(isHttpError(mutationError) ? mutationError.code : undefined)
+        ? mapAuthError(
+              isHttpError(mutationError) ? mutationError.code : undefined,
+              isHttpError(mutationError) ? mutationError.status : undefined,
+          )
         : null;
 
     return (

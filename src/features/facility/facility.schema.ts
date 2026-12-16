@@ -30,8 +30,16 @@ export const facilityDetailResponseSchema: z.ZodType<IFacilityDetailResponse> = 
     price_display: z.string().optional(),
     rating_count: z.number().optional(),
     opening_hours: z.string().optional(),
-    sports: z.unknown().optional(),
-    amenities: z.unknown().optional(),
+    sports: z
+        .union([z.array(z.string()), z.record(z.string(), z.unknown()), z.string()])
+        .optional(),
+    amenities: z
+        .union([
+            z.array(z.union([z.string(), z.record(z.string(), z.unknown())])),
+            z.record(z.string(), z.unknown()),
+        ])
+        .optional(),
+    images: z.array(z.string()).optional(),
     gender: z.string().optional(),
     image_url: z.string().optional(),
     source_name: z.string().optional(),
@@ -43,7 +51,7 @@ const availabilityFacilitySchema = z.object({
     name: z.string(),
     type: z.string().optional(),
     city: z.string().optional(),
-    openingHours: z.string(),
+    openingHours: z.string().optional(),
     price: z.number(),
     availability: z.boolean().optional(),
 });

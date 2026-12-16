@@ -151,7 +151,7 @@ export function formatWeekRangeLabel(days: readonly IJalaliDayOption[]): string 
 }
 
 function buildGallery(raw: IFacilityDetailResponse): IFacilityImage[] {
-    const urls = [raw.image_url, raw.picture]
+    const urls = [raw.image_url, raw.picture, ...(raw.images ?? [])]
         .map((url) => url?.trim() ?? '')
         .filter((url) => url.length > 0);
 
@@ -441,6 +441,9 @@ export function toFacilityBookingErrorMessage(error: unknown): string {
         }
         if (error.code === 'facility_unavailable') {
             return 'این مجموعه در حال حاضر امکان رزرو ندارد.';
+        }
+        if (error.code === 'payment_gateway_unavailable' || error.status === 502) {
+            return 'درگاه پرداخت موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.';
         }
         if (error.code === 'invalid_booking' || error.status === 400) {
             return 'اطلاعات زمان‌بندی یا تعداد نفرات معتبر نیست.';

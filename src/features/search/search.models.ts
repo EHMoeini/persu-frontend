@@ -55,6 +55,13 @@ export type TFilterDraft = Pick<ISearchState, 'minRating' | 'maxPrice' | 'freeSl
 export interface ISearchFacilitiesOptions {
     city?: string;
     type?: string;
+    category?: string;
+    sport?: TSportFilter;
+    minRating?: number | null;
+    maxPrice?: number | null;
+    freeSlotsOnly?: boolean;
+    sort?: TFacilitySort;
+    ordering?: string;
     page?: number;
     pageSize?: number;
 }
