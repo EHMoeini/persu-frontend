@@ -4,11 +4,6 @@ import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { snackbarEvents } from '@/utils/snackbar-events.util';
-
-import { useInitiatePayment } from '../bookings.hook';
-
-import { toBookingErrorMessage } from './bookings-state';
 
 type TResumePaymentButtonProps = {
     reservationId: string;
@@ -17,7 +12,7 @@ type TResumePaymentButtonProps = {
     children: ReactNode;
 };
 
-/** Initiates/resumes a pending reservation payment and navigates to the gateway URL. */
+/** Opens the client-side mocked payment screen for a pending reservation. */
 export function ResumePaymentButton({
     reservationId,
     variant = 'primary',
@@ -25,35 +20,13 @@ export function ResumePaymentButton({
     children,
 }: TResumePaymentButtonProps) {
     const router = useRouter();
-    const { mutate: resumePayment, isPending } = useInitiatePayment(reservationId);
-
-    const handleClick = () => {
-        resumePayment(undefined, {
-            onSuccess: (data) => {
-                if (!data.paymentUrl) {
-                    router.refresh();
-                    return;
-                }
-
-                if (data.paymentUrl.startsWith('/')) {
-                    router.push(data.paymentUrl);
-                } else {
-                    window.location.assign(data.paymentUrl);
-                }
-            },
-            onError: (err) => {
-                snackbarEvents.emit(toBookingErrorMessage(err), 'error');
-            },
-        });
-    };
 
     return (
         <Button
             type="button"
             variant={variant}
             size={size}
-            loading={isPending}
-            onClick={handleClick}
+            onClick={() => router.push(`/bookings/${reservationId}/payment`)}
         >
             {children}
         </Button>
