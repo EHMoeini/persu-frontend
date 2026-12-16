@@ -6,13 +6,15 @@ import { MaskedIcon } from '@/components/ui/masked-icon';
 
 type TChatHeaderProps = {
     onReset: () => void;
-    isResetting: boolean;
+    onOpenHistory: () => void;
     isSending: boolean;
     isAuthLoading: boolean;
 };
 
 /** Sticky top bar for the Arena assistant screen (no shell chrome). */
-export function ChatHeader({ onReset, isResetting, isSending, isAuthLoading }: TChatHeaderProps) {
+export function ChatHeader({ onReset, onOpenHistory, isSending, isAuthLoading }: TChatHeaderProps) {
+    const actionsDisabled = isSending || isAuthLoading;
+
     return (
         <header className="sticky top-0 right-0 z-20 flex w-full items-center gap-3 bg-surface-card px-4 pt-3 pb-4 drop-shadow-subtle">
             <BackButton />
@@ -25,9 +27,19 @@ export function ChatHeader({ onReset, isResetting, isSending, isAuthLoading }: T
             <Button
                 variant="soft"
                 size="sm"
+                onClick={onOpenHistory}
+                disabled={actionsDisabled}
+                icon={<MaskedIcon src="/assets/icons/clock.svg" className="size-3.5" />}
+                className="shrink-0"
+            >
+                تاریخچه
+            </Button>
+
+            <Button
+                variant="soft"
+                size="sm"
                 onClick={onReset}
-                disabled={isResetting || isSending || isAuthLoading}
-                loading={isResetting}
+                disabled={actionsDisabled}
                 icon={<MaskedIcon src="/assets/icons/bookings/refresh.svg" className="size-3.5" />}
                 className="shrink-0"
             >

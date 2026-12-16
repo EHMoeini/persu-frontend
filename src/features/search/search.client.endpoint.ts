@@ -26,13 +26,12 @@ export async function searchFacilities(
                 undefined,
                 { skipErrorRedirect: true },
             );
-            const parsed = facilityListResponseSchema.parse(response);
-            if (parsed.results.length > 0) return parsed;
+            // A valid 200 (even with zero results) is authoritative; mocks are offline-only.
+            return facilityListResponseSchema.parse(response);
         } catch {
-            // Fall through to mock catalog only when mocks are explicitly enabled.
+            // Fall through to mock catalog only when the live request fails.
+            return facilityListResponseSchema.parse(searchMockFacilities(trimmedQuery, options));
         }
-
-        return facilityListResponseSchema.parse(searchMockFacilities(trimmedQuery, options));
     }
 
     const response = await httpClient.get<unknown>(
