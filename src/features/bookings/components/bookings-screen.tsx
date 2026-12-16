@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { Button } from '@/components/ui/button';
+
 import { useBookingsAuthGuard } from '../bookings.hook';
 import {
     countReservations,
@@ -9,8 +11,8 @@ import {
     filterReservations,
     mapReservation,
 } from '../bookings.logic';
-import type { TReservationRange } from '../bookings.models';
-import { useReservations } from '../bookings.query';
+import type { IReservationWire, TReservationRange } from '../bookings.models';
+import { useInfiniteReservations } from '../bookings.query';
 
 import { BookingsEmptyState } from './bookings-empty-state';
 import { BookingsRangeFilter } from './bookings-range-filter';
@@ -19,13 +21,39 @@ import { BookingsSummaryCard } from './bookings-summary-card';
 import { BookingsSupportCard } from './bookings-support-card';
 import { ReservationCard } from './reservation-card';
 
+function dedupeReservations(pages: readonly { results: IReservationWire[] }[]): IReservationWire[] {
+    const seen = new Set<string>();
+    const items: IReservationWire[] = [];
+
+    for (const page of pages) {
+        for (const item of page.results) {
+            if (!seen.has(item.id)) {
+                seen.add(item.id);
+                items.push(item);
+            }
+        }
+    }
+
+    return items;
+}
+
 /** The «رزروهای من» screen: history summary, date window, and reservation cards. */
 export function BookingsScreen() {
     const authStatus = useBookingsAuthGuard();
     const [range, setRange] = useState<TReservationRange>(DEFAULT_RESERVATION_RANGE);
-    const { data, isLoading, isError, error, refetch } = useReservations();
+    const {
+        data,
+        isLoading,
+        isError,
+        error,
+        refetch,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError,
+        fetchNextPage,
+    } = useInfiniteReservations();
 
-    const mapped = data ? data.results.map(mapReservation) : [];
+    const mapped = data ? dedupeReservations(data.pages).map(mapReservation) : [];
     const reservations = mapped.length > 0 ? filterReservations(mapped, range) : [];
     const counts = countReservations(reservations);
 
@@ -62,6 +90,25 @@ export function BookingsScreen() {
                         ) : (
                             <BookingsEmptyState />
                         )}
+
+                        {isFetchNextPageError ? (
+                            <p role="alert" className="text-center text-xs leading-5 text-error">
+                                {toBookingErrorMessage(error)}
+                            </p>
+                        ) : null}
+
+                        {hasNextPage ? (
+                            <Button
+                                type="button"
+                                variant="soft"
+                                loading={isFetchingNextPage}
+                                onClick={() => fetchNextPage()}
+                            >
+                                {isFetchNextPageError
+                                    ? 'تلاش مجدد برای بارگذاری بیشتر'
+                                    : 'بارگذاری رزروهای بیشتر'}
+                            </Button>
+                        ) : null}
                     </div>
                 </>
             )}

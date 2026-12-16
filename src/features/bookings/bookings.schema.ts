@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type {
+    IAvailabilityFacility,
     IAvailabilityResponse,
     IPaginatedReservationResponse,
     IPayment,
@@ -89,16 +90,18 @@ export const paymentCallbackResponseSchema: z.ZodType<IPaymentCallbackResponse> 
     reservation: reservationWireSchema,
 });
 
+export const availabilityFacilitySchema: z.ZodType<IAvailabilityFacility> = z.object({
+    id: z.string(),
+    name: z.string(),
+    type: z.string().optional(),
+    city: z.string().optional(),
+    openingHours: z.string().optional(),
+    price: z.number(),
+    availability: z.boolean().optional(),
+});
+
 export const availabilityResponseSchema: z.ZodType<IAvailabilityResponse> = z.object({
-    facility: z.object({
-        id: z.string(),
-        name: z.string(),
-        type: z.string().optional(),
-        city: z.string().optional(),
-        openingHours: z.string(),
-        price: z.number(),
-        availability: z.boolean().optional(),
-    }),
+    facility: availabilityFacilitySchema,
     date: z.string(),
     gregorianDate: z.string(),
     timezone: z.string(),

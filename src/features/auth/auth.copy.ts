@@ -7,4 +7,5 @@ export const AUTH_COPY = {
     phoneAlreadyRegistered: 'این شماره قبلاً ثبت‌نام شده است.',
     rateLimited: 'تعداد تلاش‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.',
     sessionExpired: 'نشست شما منقضی شده است. دوباره وارد شوید.',
+    smsUnavailable: 'ارسال پیامک موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.',
 } as const;

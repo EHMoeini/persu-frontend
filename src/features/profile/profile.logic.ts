@@ -5,28 +5,28 @@ import type { IPlusMembership, IProfile, IProfileMenuItem, IWalletSummary } from
  * Plus cards remain placeholders until their endpoints land.
  */
 export const WALLET_MOCK: IWalletSummary = {
-    balance: 1_450_000,
+    balance: 0,
 };
 
 export const PLUS_MEMBERSHIP_MOCK: IPlusMembership = {
-    statusLabel: 'فعال',
+    statusLabel: 'به زودی',
     title: 'حساب کاربری پرسو پلاس',
     description: 'دسترسی به تخفیف‌های ویژه سانس‌ها و رزرو اختصاصی',
 };
 
-/** Hrefs are placeholders for routes that have not been built yet. */
+/** Menu entries; only live routes carry `href` so upcoming items never 404. */
 export const PROFILE_MENU_ITEMS: readonly IProfileMenuItem[] = [
     {
         id: 'teammates',
         label: 'لیست هم‌بازی‌ها',
-        href: '/teammates',
+        comingSoon: true,
         icon: '/assets/icons/profile/teammates.svg',
         iconClassName: 'h-[13.333px] w-[18.333px]',
     },
     {
         id: 'favorites',
         label: 'علاقه‌مندی‌ها',
-        href: '/favorites',
+        comingSoon: true,
         icon: '/assets/icons/profile/favorites.svg',
         iconClassName: 'h-[15.292px] w-[16.667px]',
     },
@@ -40,7 +40,7 @@ export const PROFILE_MENU_ITEMS: readonly IProfileMenuItem[] = [
     {
         id: 'support-request',
         label: 'درخواست پشتیبانی',
-        href: '/support/request',
+        comingSoon: true,
         icon: '/assets/icons/profile/support-request.svg',
         iconClassName: 'size-[16.667px]',
     },

@@ -10,9 +10,18 @@ import { isHttpError } from '@/utils/http/http-core';
 
 import { getBookingErrorMessage } from '../bookings.logic';
 
+function readErrorCode(error: { code?: string; response?: unknown }): string | undefined {
+    if (error.code) return error.code;
+    if (error.response && typeof error.response === 'object' && 'code' in error.response) {
+        const code = (error.response as { code?: unknown }).code;
+        return typeof code === 'string' ? code : undefined;
+    }
+    return undefined;
+}
+
 export function toBookingErrorMessage(error: unknown): string {
     if (isHttpError(error)) {
-        return getBookingErrorMessage(error.code, error.status);
+        return getBookingErrorMessage(readErrorCode(error), error.status);
     }
 
     if (error instanceof ZodError) {

@@ -82,9 +82,10 @@ export function useVerifyPayment(paymentId: string, reservationId: string) {
 
     return useMutation({
         mutationKey: [...QUERY_KEYS.PAYMENT_DETAIL(paymentId), 'verify'],
-        mutationFn: async () => {
-            const data = await verifyPayment(paymentId);
-            queryClient.setQueryData(QUERY_KEYS.PAYMENT_DETAIL(paymentId), data.payment);
+        mutationFn: async (overridePaymentId?: string) => {
+            const targetPaymentId = overridePaymentId ?? paymentId;
+            const data = await verifyPayment(targetPaymentId);
+            queryClient.setQueryData(QUERY_KEYS.PAYMENT_DETAIL(targetPaymentId), data.payment);
             queryClient.setQueryData(
                 QUERY_KEYS.RESERVATION_DETAIL(reservationId),
                 data.reservation,

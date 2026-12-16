@@ -12,10 +12,17 @@ import {
     parseSearchParams,
     serializeSearchParams,
 } from './search.logic';
-import type { ISearchParams, TFacilitySort, TFilterDraft, TSportFilter } from './search.models';
+import type {
+    IFacility,
+    ISearchParams,
+    TFacilitySort,
+    TFilterDraft,
+    TSportFilter,
+} from './search.models';
 import { useFacilitySearch } from './search.query';
 
 const QUERY_DEBOUNCE_MS = 300;
+const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === 'true';
 
 /**
  * Live facility search. The URL is the shareable contract: query, sport, sort
@@ -34,7 +41,23 @@ export function useSearchScreen() {
     const debouncedQuery = useDebounce(state.query, QUERY_DEBOUNCE_MS);
     const { sport, sort, minRating, maxPrice, freeSlotsOnly } = state;
 
-    const { data, isPending, isError, refetch } = useFacilitySearch(debouncedQuery);
+    const {
+        data,
+        isPending,
+        isError,
+        isFetchNextPageError,
+        isFetchingNextPage,
+        isPlaceholderData,
+        hasNextPage,
+        fetchNextPage,
+        refetch,
+    } = useFacilitySearch(debouncedQuery, {
+        sport,
+        sort,
+        minRating,
+        maxPrice,
+        freeSlotsOnly,
+    });
 
     // Back/forward or an external link changes the URL under a mounted screen.
     useEffect(() => {
@@ -58,17 +81,41 @@ export function useSearchScreen() {
         window.history.replaceState(null, '', next ? `${pathname}?${next}` : pathname);
     }, [sport, sort, minRating, maxPrice, freeSlotsOnly, debouncedQuery, pathname]);
 
+    const flattenedResults = useMemo(() => {
+        const seen = new Set<string>();
+        const items: IFacility[] = [];
+        for (const page of data?.pages ?? []) {
+            for (const facility of page.results) {
+                if (!seen.has(facility.id)) {
+                    seen.add(facility.id);
+                    items.push(facility);
+                }
+            }
+        }
+        return items;
+    }, [data]);
+
     const results = useMemo(
         () =>
-            filterFacilities(data?.results ?? [], {
-                sport,
-                sort,
-                minRating,
-                maxPrice,
-                freeSlotsOnly,
-            }),
-        [data, sport, sort, minRating, maxPrice, freeSlotsOnly],
+            USE_MOCKS
+                ? filterFacilities(flattenedResults, {
+                      sport,
+                      sort,
+                      minRating,
+                      maxPrice,
+                      freeSlotsOnly,
+                  })
+                : flattenedResults,
+        [flattenedResults, sport, sort, minRating, maxPrice, freeSlotsOnly],
     );
+
+    const resultCount = USE_MOCKS ? results.length : (data?.pages[0]?.count ?? results.length);
+
+    const loadMore = useCallback(() => {
+        if (hasNextPage && !isFetchingNextPage && !isPlaceholderData) {
+            void fetchNextPage();
+        }
+    }, [hasNextPage, isFetchingNextPage, isPlaceholderData, fetchNextPage]);
 
     const setQuery = useCallback((query: string) => {
         setState((previous) => ({ ...previous, query }));
@@ -102,9 +149,13 @@ export function useSearchScreen() {
         maxPrice,
         freeSlotsOnly,
         results,
-        resultCount: results.length,
+        resultCount,
         isPending,
         isError,
+        isLoadMoreError: isFetchNextPageError,
+        isFetchingNextPage,
+        hasMore: Boolean(hasNextPage && !isPlaceholderData),
+        loadMore,
         retry: refetch,
         hasAdvancedFilters: hasAdvancedFilters(state),
         isFilterSheetOpen,

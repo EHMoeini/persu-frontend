@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { buildAuthHref, sanitizeRedirectPath } from './auth.logic';
+import { AUTH_COPY } from './auth.copy';
+import { buildAuthHref, mapAuthError, sanitizeRedirectPath } from './auth.logic';
 
 describe('sanitizeRedirectPath', () => {
     test('returns null for missing, blank, or non-relative values', () => {
@@ -75,5 +76,17 @@ describe('buildAuthHref', () => {
                 redirect: '/login?phone=9123456789',
             }),
         ).toBe('/user-check');
+    });
+});
+
+describe('mapAuthError', () => {
+    test('maps sms_unavailable and 503 status to Persian SMS unavailable message', () => {
+        expect(mapAuthError('sms_unavailable')).toBe(AUTH_COPY.smsUnavailable);
+        expect(mapAuthError(undefined, 503)).toBe(AUTH_COPY.smsUnavailable);
+    });
+
+    test('falls back to generic error for unknown codes', () => {
+        expect(mapAuthError('unknown_code')).toBe(AUTH_COPY.genericError);
+        expect(mapAuthError()).toBe(AUTH_COPY.genericError);
     });
 });

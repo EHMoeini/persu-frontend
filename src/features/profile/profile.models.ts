@@ -35,7 +35,10 @@ export interface IPlusMembership {
 export interface IProfileMenuItem {
     id: string;
     label: string;
-    href: string;
+    /** Target route when live; omitted for upcoming features. */
+    href?: string;
+    /** Marks an unimplemented entry shown as a coming-soon row. */
+    comingSoon?: boolean;
     /** Design asset served from `/public`. */
     icon: string;
     /** Intrinsic icon box from the design. */

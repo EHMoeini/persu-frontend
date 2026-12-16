@@ -40,11 +40,14 @@ const AUTH_ERROR_COPY: Record<string, string> = {
     rate_limited: AUTH_COPY.rateLimited,
     unauthorized: AUTH_COPY.sessionExpired,
     invalid_refresh_token: AUTH_COPY.sessionExpired,
+    sms_unavailable: AUTH_COPY.smsUnavailable,
 };
 
-/** Maps a backend error code to Persian UI copy. Pure; no HTTP imports. */
-export function mapAuthError(code?: string): string {
-    return (code ? AUTH_ERROR_COPY[code] : undefined) ?? AUTH_COPY.genericError;
+/** Maps a backend error code (or HTTP 503 fallback) to Persian UI copy. Pure; no HTTP imports. */
+export function mapAuthError(code?: string, status?: number): string {
+    if (code && AUTH_ERROR_COPY[code]) return AUTH_ERROR_COPY[code];
+    if (status === 503) return AUTH_COPY.smsUnavailable;
+    return AUTH_COPY.genericError;
 }
 
 const AUTH_ROUTE_PREFIXES = [

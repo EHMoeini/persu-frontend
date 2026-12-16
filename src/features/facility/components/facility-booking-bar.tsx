@@ -10,8 +10,6 @@ import type { ISelectedSlot } from '../facility.models';
 
 type TFacilityBookingBarProps = {
     selection: ISelectedSlot | null;
-    /** The shell Footer is on screen, so the bar steps aside. */
-    hidden: boolean;
     isSubmitting?: boolean;
     errorMessage?: string | null;
     onConfirm: () => void;
@@ -20,7 +18,6 @@ type TFacilityBookingBarProps = {
 /** Sticky booking summary: the selected Time Slot plus the continue CTA. */
 export function FacilityBookingBar({
     selection,
-    hidden,
     isSubmitting = false,
     errorMessage,
     onConfirm,
@@ -37,16 +34,10 @@ export function FacilityBookingBar({
 
     return (
         <div
-            aria-hidden={hidden}
-            inert={hidden}
-            className={`fixed inset-x-0 z-20 px-3 transition-[bottom,translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            className={`fixed inset-x-0 z-20 px-3 transition-[bottom] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 docked
                     ? 'bottom-[calc(env(safe-area-inset-bottom)+1rem)]'
                     : 'bottom-[calc(env(safe-area-inset-bottom)+6.25rem)]'
-            } ${
-                hidden
-                    ? 'pointer-events-none translate-y-[calc(100%+8rem)] opacity-0'
-                    : 'translate-y-0 opacity-100'
             }`}
         >
             <div className="mx-auto w-full max-w-91.5">

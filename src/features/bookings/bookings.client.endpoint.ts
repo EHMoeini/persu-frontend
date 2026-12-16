@@ -85,14 +85,13 @@ function filterMockReservations(
 }
 
 function buildReservationListQuery(params: IReservationListParams): string {
-    const searchParams = new URLSearchParams({
-        page_size: String(params.page_size ?? 100),
-    });
+    const searchParams = new URLSearchParams();
 
     if (params.status) searchParams.set('status', params.status);
     if (params.facility) searchParams.set('facility', params.facility);
     if (params.date) searchParams.set('date', params.date);
     if (params.page !== undefined) searchParams.set('page', String(params.page));
+    if (params.page_size !== undefined) searchParams.set('page_size', String(params.page_size));
 
     return searchParams.toString();
 }
@@ -131,20 +130,17 @@ function buildMockVerifyResponse(paymentId: string): IPaymentCallbackResponse {
     return paymentCallbackResponseSchema.parse({ payment, reservation });
 }
 
-/** GET /api/reservations — authenticated user's reservations, merged with local mock reservations. */
+/** GET /api/reservations - authenticated user's reservations, merged with local mock payments. */
 export async function getReservations(
     params: IReservationListParams = {},
 ): Promise<IPaginatedReservationResponse> {
     const query = buildReservationListQuery(params);
+    const url = `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.RESERVATIONS}${query ? `?${query}` : ''}`;
     const allMocks = listMockReservations();
     const filteredMocks = filterMockReservations(allMocks, params);
 
     try {
-        const response = await httpClient.get<unknown>(
-            `${process.env.NEXT_PUBLIC_API_BASE_URL}${EXTERNAL_ENDPOINTS.RESERVATIONS}?${query}`,
-            undefined,
-            { auth: true },
-        );
+        const response = await httpClient.get<unknown>(url, undefined, { auth: true });
 
         const parsed = paginatedReservationResponseSchema.parse(response);
         if (allMocks.length === 0 || (params.page !== undefined && params.page > 1)) {
@@ -195,7 +191,7 @@ export async function getReservations(
     }
 }
 
-/** GET /api/reservations/{id} — single reservation details (live or local mock). */
+/** GET /api/reservations/{id} - single reservation details with local mock payment overrides. */
 export async function getReservation(id: string): Promise<IReservationWire> {
     if (isMockId(id)) {
         const mock = getMockReservation(id);
@@ -268,7 +264,7 @@ export async function createReservation(
     return reservationCreateResponseSchema.parse(response);
 }
 
-/** POST /api/reservations/{id}/cancel — cancels a reservation and releases its slots. */
+/** POST /api/reservations/{id}/cancel - cancels a reservation and releases its slots. */
 export async function cancelReservation(id: string): Promise<IReservationWire> {
     if (isMockId(id)) {
         try {
@@ -350,7 +346,25 @@ export async function initiatePayment(reservationId: string): Promise<IReservati
     }
 }
 
-/** GET /api/payments/{id} — read-only payment state. */
+/** Finds a pending reservation owned by the user whose payment authority matches. */
+export async function getReservationByPaymentAuthority(
+    authority: string,
+): Promise<IReservationWire | null> {
+    // shortcut: scans the first 100 pending reservations; paginate if a user can exceed that.
+    const list = await getReservations({ status: 'pending_payment', page_size: 100 });
+    for (const reservation of list.results) {
+        if (!reservation.paymentId) continue;
+        try {
+            const payment = await getPayment(reservation.paymentId);
+            if (payment.authority === authority) return reservation;
+        } catch {
+            // Skip payments that are no longer visible to this user.
+        }
+    }
+    return null;
+}
+
+/** GET /api/payments/{id} - read-only payment state with local mock overrides. */
 export async function getPayment(paymentId: string): Promise<IPayment> {
     if (isMockId(paymentId)) {
         const payment = getMockPayment(paymentId);
