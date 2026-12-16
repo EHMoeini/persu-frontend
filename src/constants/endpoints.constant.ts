@@ -25,5 +25,6 @@ export const EXTERNAL_ENDPOINTS = {
     PAYMENT_DETAIL: (id: string) => `api/payments/${id}`,
     PAYMENT_VERIFY: (id: string) => `api/payments/${id}/verify`,
     CHAT: 'api/chat',
+    CHAT_SESSIONS: 'api/chat/sessions',
     CHAT_SESSION: (sessionId: string) => `api/chat/sessions/${sessionId}`,
 } as const;

@@ -7,7 +7,12 @@ import type {
     IChatRequest,
     IChatResponse,
     IChatResponseData,
+    IChatServerMessage,
+    IChatSessionDetailData,
+    IChatSessionDetailResponse,
+    IChatSessionsResponse,
     IChatSessionState,
+    IChatSessionSummary,
 } from './chat.models';
 
 const optionalStringSchema = z
@@ -67,4 +72,35 @@ export const chatSessionStateSchema: z.ZodType<IChatSessionState> = z.object({
     sessionId: z.uuid(),
     authScope: z.enum(['authenticated', 'guest']),
     messages: z.array(chatMessageSchema),
+});
+
+export const chatSessionSummarySchema: z.ZodType<IChatSessionSummary> = z.object({
+    session_id: z.uuid(),
+    title: z.string(),
+    updated_at: z.string(),
+    message_count: z.number(),
+    preview: z.string(),
+});
+
+export const chatSessionsResponseSchema: z.ZodType<IChatSessionsResponse> = z.object({
+    status: z.literal('success'),
+    sessions: z.array(chatSessionSummarySchema),
+});
+
+export const chatServerMessageSchema: z.ZodType<IChatServerMessage> = z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string(),
+});
+
+export const chatSessionDetailDataSchema: z.ZodType<IChatSessionDetailData> = z.object({
+    title: z.string(),
+    updated_at: z.string(),
+    messages: z.array(chatServerMessageSchema),
+    facilities: optionalUnknownArraySchema,
+});
+
+export const chatSessionDetailResponseSchema: z.ZodType<IChatSessionDetailResponse> = z.object({
+    status: z.literal('success'),
+    session_id: z.string().min(1),
+    data: chatSessionDetailDataSchema,
 });

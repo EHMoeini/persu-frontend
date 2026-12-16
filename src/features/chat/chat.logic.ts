@@ -3,7 +3,9 @@
 import type {
     IChatErrorState,
     IChatLinkItem,
+    IChatMessage,
     IChatResponseData,
+    IChatServerMessage,
     IChatSessionState,
     TChatAuthScope,
 } from './chat.models';
@@ -389,4 +391,44 @@ export function reconcileConversationForAuth(
         authScope: targetScope,
         messages: [],
     };
+}
+
+/**
+ * Maps server conversation messages (`content`) to UI messages (`text`) while
+ * preserving locally cached metadata (links, quickReplies, id, createdAt).
+ */
+export function hydrateChatMessages(
+    serverMessages: readonly IChatServerMessage[],
+    cachedMessages: readonly IChatMessage[] = [],
+    options: { createId?: () => string; timestamp?: string } = {},
+): IChatMessage[] {
+    const createId = options.createId ?? createChatConversationId;
+    const timestamp = options.timestamp ?? new Date().toISOString();
+    const matchedCacheIndexes = new Set<number>();
+
+    return serverMessages.map((serverMessage) => {
+        const cachedIndex = cachedMessages.findIndex(
+            (cached, index) =>
+                !matchedCacheIndexes.has(index) &&
+                cached.role === serverMessage.role &&
+                cached.text === serverMessage.content,
+        );
+
+        if (cachedIndex >= 0) {
+            matchedCacheIndexes.add(cachedIndex);
+            const cached = cachedMessages[cachedIndex];
+            return {
+                ...cached,
+                role: serverMessage.role,
+                text: serverMessage.content,
+            };
+        }
+
+        return {
+            id: createId(),
+            role: serverMessage.role,
+            text: serverMessage.content,
+            createdAt: timestamp,
+        };
+    });
 }

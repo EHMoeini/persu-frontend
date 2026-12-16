@@ -5,13 +5,20 @@ import {
     canSendInConversation,
     createChatConversationId,
     extractChatActionLinks,
+    hydrateChatMessages,
     isValidUuid,
     mapChatHttpError,
     parseReplySegments,
     reconcileConversationForAuth,
 } from './chat.logic';
-import type { IChatSessionState } from './chat.models';
-import { chatRequestSchema, chatResponseSchema, chatSessionStateSchema } from './chat.schema';
+import type { IChatMessage, IChatSessionState } from './chat.models';
+import {
+    chatRequestSchema,
+    chatResponseSchema,
+    chatSessionDetailResponseSchema,
+    chatSessionStateSchema,
+    chatSessionsResponseSchema,
+} from './chat.schema';
 
 describe('UUID helpers', () => {
     test('isValidUuid validates standard UUID strings and rejects invalid ones', () => {
@@ -236,6 +243,69 @@ describe('reconcileConversationForAuth', () => {
     });
 });
 
+describe('hydrateChatMessages', () => {
+    test('maps server content to text and preserves cached metadata by role/content', () => {
+        const cached: IChatMessage[] = [
+            {
+                id: 'cached-user-1',
+                role: 'user',
+                text: 'سلام',
+                createdAt: '2026-12-14T10:00:00.000Z',
+            },
+            {
+                id: 'cached-assistant-1',
+                role: 'assistant',
+                text: 'سلام! چطور کمکتون کنم؟',
+                createdAt: '2026-12-14T10:00:02.000Z',
+                quickReplies: ['استخر', 'سالن فوتسال'],
+                links: [{ label: 'مشاهده', href: '/facilities/fac-1', external: false }],
+            },
+        ];
+
+        let freshCounter = 0;
+        const result = hydrateChatMessages(
+            [
+                { role: 'user', content: 'سلام' },
+                { role: 'assistant', content: 'سلام! چطور کمکتون کنم؟' },
+                { role: 'user', content: 'استخر نزدیک کجاست؟' },
+            ],
+            cached,
+            {
+                createId: () => `fresh-${(freshCounter += 1)}`,
+                timestamp: '2026-12-15T08:00:00.000Z',
+            },
+        );
+
+        expect(result).toEqual([
+            cached[0],
+            cached[1],
+            {
+                id: 'fresh-1',
+                role: 'user',
+                text: 'استخر نزدیک کجاست؟',
+                createdAt: '2026-12-15T08:00:00.000Z',
+            },
+        ]);
+    });
+
+    test('works with no cached messages and only maps content to text', () => {
+        let freshCounter = 0;
+        const result = hydrateChatMessages([{ role: 'assistant', content: 'سلام' }], [], {
+            createId: () => `fresh-${(freshCounter += 1)}`,
+            timestamp: '2026-12-15T08:00:00.000Z',
+        });
+
+        expect(result).toEqual([
+            {
+                id: 'fresh-1',
+                role: 'assistant',
+                text: 'سلام',
+                createdAt: '2026-12-15T08:00:00.000Z',
+            },
+        ]);
+    });
+});
+
 describe('chat Zod schemas', () => {
     test('chatRequestSchema validates UUID session_id and 1..1500 char message', () => {
         expect(MAX_CHAT_MESSAGE_LENGTH).toBe(1500);
@@ -302,5 +372,45 @@ describe('chat Zod schemas', () => {
                 messages: [],
             }).success,
         ).toBe(false);
+    });
+
+    test('sessions list schema parses saved conversation summaries', () => {
+        const parsed = chatSessionsResponseSchema.parse({
+            status: 'success',
+            sessions: [
+                {
+                    session_id: '550e8400-e29b-41d4-a716-446655440000',
+                    title: 'جستجوی سالن فوتسال',
+                    updated_at: '2026-12-15T08:00:00.000Z',
+                    message_count: 4,
+                    preview: 'سالن فوتسال در تهران',
+                },
+            ],
+        });
+
+        expect(parsed.sessions).toHaveLength(1);
+        expect(parsed.sessions[0].message_count).toBe(4);
+    });
+
+    test('session detail schema parses messages and normalizes nullable facilities', () => {
+        const parsed = chatSessionDetailResponseSchema.parse({
+            status: 'success',
+            session_id: '550e8400-e29b-41d4-a716-446655440000',
+            data: {
+                title: 'جستجوی سالن فوتسال',
+                updated_at: '2026-12-15T08:00:00.000Z',
+                messages: [
+                    { role: 'user', content: 'سلام' },
+                    { role: 'assistant', content: 'سلام! چطور کمکتون کنم؟' },
+                ],
+                facilities: null,
+            },
+        });
+
+        expect(parsed.data.messages).toEqual([
+            { role: 'user', content: 'سلام' },
+            { role: 'assistant', content: 'سلام! چطور کمکتون کنم؟' },
+        ]);
+        expect(parsed.data.facilities).toBeUndefined();
     });
 });
